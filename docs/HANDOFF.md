@@ -68,3 +68,11 @@ node ..\webapp-kit\tools\stability-smoke.mjs time-tracker
 
 1. 由「GH 發布員」單線執行 `gh repo create peterkuo/time-tracker --public`、推送 `main`、啟用 Pages、線上驗收與投遞 `directory-queue`。
 2. 正式上線試用回饋收集後，如需由 `Beta` 轉正，補齊全 18 語次要文案細修並執行 5 角色黑盒假人驗貨（Persona QA）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T18:52:30.278Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/time-tracker（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/time-tracker/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs time-tracker --sync --queue` 投遞至 `webApps` 待合批收錄。
