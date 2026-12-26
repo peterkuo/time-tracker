@@ -1,0 +1,3756 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#245c4c">
+  <meta name="description" content="Time Tracker — private, offline-first time tracking with unlimited projects, billing summaries, CSV/timesheet export, and JSON backup.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Time Tracker">
+  <meta property="og:description" content="One-tap timer, unlimited projects, billable reports, and CSV/timesheet export. Zero login, 100% local.">
+  <title>Time Tracker</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f6f4ee;
+  --surface: #fffef9;
+  --surface-alt: #efece3;
+  --ink: #1f2924;
+  --muted: #59655d;
+  --accent: #245c4c;
+  --accent-hover: #1b483b;
+  --stop: #b9442a;
+  --stop-hover: #9c3620;
+  --line: #e2dfd5;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 20px;
+  --shadow: 0 1px 3px #1f29240f, 0 8px 24px #1f292408;
+  font: 100%/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  color-scheme: light;
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(18px, 3svh, 36px); }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(14px, env(safe-area-inset-right))
+    max(28px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.shell {
+  width: min(100%, 62rem);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.brand strong {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.version-line {
+  font-size: 0.82rem;
+  color: var(--muted);
+  white-space: nowrap;
+  user-select: text;
+}
+
+.byline {
+  opacity: 0.85;
+}
+
+/* Generic Buttons & Inputs */
+button, select, input, textarea, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-height: var(--tap-min);
+  touch-action: manipulation;
+}
+
+input[type="text"],
+input[type="search"],
+input[type="number"],
+input[type="date"],
+input[type="time"],
+select,
+textarea {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 9px 12px;
+  min-height: var(--tap-min);
+  max-width: 100%;
+  font-size: 0.96rem;
+}
+
+textarea {
+  min-height: 68px;
+  resize: vertical;
+}
+
+:focus-visible {
+  outline: 3px solid #245c4c80;
+  outline-offset: 2px;
+}
+
+.icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.icon-btn:hover { background: var(--surface-alt); }
+.icon-btn:active { filter: brightness(0.94); }
+.icon-btn.subtle {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+.icon-btn.subtle:hover { background: var(--surface-alt); color: var(--ink); }
+.icon-btn.danger:hover { color: var(--stop); background: #b9442a14; }
+.icon-btn.small {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 10px;
+}
+
+.primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #fffef9;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.primary-btn:hover { background: var(--accent-hover); }
+.primary-btn:active { filter: brightness(0.92); }
+.primary-btn.running { background: var(--stop); }
+.primary-btn.running:hover { background: var(--stop-hover); }
+
+.secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.94rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.secondary-btn:hover { background: var(--surface-alt); }
+.secondary-btn:active { filter: brightness(0.94); }
+.secondary-btn.full { width: 100%; }
+.secondary-btn.danger-outline { color: var(--stop); border-color: #b9442a40; }
+.secondary-btn.danger-outline:hover { background: #b9442a10; }
+
+.btn-link {
+  border: 0;
+  background: transparent;
+  padding: 6px 10px;
+  min-height: 44px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--accent);
+  cursor: pointer;
+  border-radius: 8px;
+}
+.btn-link:hover { background: #245c4c12; }
+.btn-link.danger-text { color: var(--stop); }
+.btn-link.danger-text:hover { background: #b9442a12; }
+
+/* Sample banner */
+.sample-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #245c4c0d;
+  border: 1px solid #245c4c26;
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+.sample-actions { display: flex; gap: 4px; align-items: center; }
+
+/* Hero Timer Card */
+.timer-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.timer-inputs {
+  flex: 1 1 20rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.task-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.running-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--line);
+  flex: 0 0 auto;
+  transition: background 0.2s ease;
+}
+.running-dot.active {
+  background: var(--stop);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.task-input {
+  width: 100%;
+  border: 1px solid transparent;
+  background: var(--bg);
+  font-size: 1.02rem;
+}
+.task-input:focus {
+  background: var(--surface);
+  border-color: var(--accent);
+}
+
+.timer-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.project-select {
+  flex: 1 1 11rem;
+  min-width: 9rem;
+  background: var(--bg);
+  border-color: transparent;
+  font-size: 0.94rem;
+}
+
+.chip-toggle {
+  padding: 0 14px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.chip-toggle[aria-pressed="true"] {
+  background: #245c4c14;
+  border-color: #245c4c55;
+  color: var(--accent);
+}
+
+.timer-controls {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-inline-start: auto;
+}
+
+.timer-display {
+  font-size: clamp(1.55rem, 4.2vw, 2.1rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  min-width: 8.2ch;
+  text-align: end;
+  user-select: text;
+}
+
+.timer-buttons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.timer-toggle {
+  min-width: 112px;
+}
+
+/* KPI Strip */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.kpi-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.kpi-value {
+  font-size: clamp(1rem, 2.6vw, 1.32rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tab {
+  position: relative;
+  border: 0;
+  background: transparent;
+  padding: 10px 16px;
+  min-height: 46px;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 10px 10px 0 0;
+}
+.tab:hover { color: var(--ink); background: #1f292408; }
+.tab.active {
+  color: var(--accent);
+}
+.tab.active::after {
+  content: '';
+  position: absolute;
+  inset: auto 10px -1px 10px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* Panels */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.panel-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar-input {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.toolbar-select {
+  flex: 0 1 auto;
+  min-width: 8.5rem;
+}
+
+.inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 0.94rem;
+  cursor: pointer;
+}
+.inline-check input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  accent-color: var(--accent);
+}
+
+/* Log Groups */
+.log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.day-group {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.day-subtotal {
+  display: flex;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.entry-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 11px 14px;
+  border-top: 1px solid var(--line);
+}
+.entry-row:first-of-type { border-top: 0; }
+
+.entry-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.entry-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.entry-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.entry-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.project-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.color-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  display: inline-block;
+  flex: 0 0 auto;
+}
+
+.bill-pill {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #245c4c14;
+  color: var(--accent);
+}
+
+.entry-time-col {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.entry-dur {
+  font-weight: 700;
+  font-size: 0.96rem;
+}
+
+.entry-range {
+  font-size: 0.78rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.entry-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Projects Grid */
+.projects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
+  gap: 12px;
+}
+
+.project-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.project-card.archived {
+  opacity: 0.72;
+}
+
+.project-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.project-name-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.project-name-wrap strong {
+  overflow-wrap: anywhere;
+}
+
+.project-client {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.project-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.project-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Reports */
+.custom-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.custom-dates label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+.report-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stat-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stat-box strong {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.report-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.report-card h3 {
+  margin: 0 0 12px;
+  font-size: 0.96rem;
+}
+
+.report-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bar-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+.report-table th,
+.report-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+.report-table th.num,
+.report-table td.num {
+  text-align: end;
+  white-space: nowrap;
+}
+.report-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.empty-state {
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* Dialogs */
+dialog {
+  color: inherit;
+  width: min(94vw, 31rem);
+  max-height: 88dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+  box-shadow: 0 20px 60px #1f29242e;
+}
+dialog::backdrop { background: #1f292452; }
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.dialog-head h2 { margin: 0; font-size: 1.15rem; }
+
+.help-top-actions { margin-bottom: 12px; }
+
+.settings-group {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.settings-group h3,
+dialog h3 {
+  margin: 10px 0 4px;
+  font-size: 0.96rem;
+}
+dialog p {
+  margin: 0 0 6px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.muted-note {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.94rem;
+}
+.field-row select {
+  min-width: max(7.4rem, 128px);
+  white-space: nowrap;
+}
+
+.btn-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.field-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+.field-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.field-row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.preview-line {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.preview-line strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-height: 44px;
+}
+.swatch {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  padding: 0;
+  cursor: pointer;
+}
+.swatch[aria-pressed="true"] {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--surface) inset;
+}
+
+.dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+}
+.spacer { flex: 1; }
+
+/* Install / Offline / History */
+#update[hidden] { display: none; }
+#update {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-alt);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.92rem;
+}
+
+#offline {
+  display: block;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  color: var(--ink);
+  text-decoration: none;
+  text-align: center;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#offline small {
+  font-weight: 400;
+  color: var(--muted);
+  margin-inline-start: 6px;
+}
+
+#versions {
+  margin-block: 12px;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.92rem; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+#pastVersions a, #allVersions {
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface-alt); color: inherit; text-decoration: none;
+  padding: 8px 12px; border-radius: 10px; border: 0; min-height: 44px; cursor: pointer;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; }
+#allVersions { width: 100%; margin-top: 6px; }
+#versions [hidden] { display: none; }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 12px;
+  font-size: 0.9rem;
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
+
+/* Top-layer Toast + Undo (R098) */
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.92rem;
+  max-width: min(92vw, 26rem);
+  box-shadow: 0 8px 24px #00000033;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+#toast:popover-open,
+#toast.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+#toast:not(.show):not(:popover-open) {
+  display: none;
+}
+.toast-undo {
+  border: 0;
+  background: #ffffff24;
+  color: #fffef9;
+  font-weight: 700;
+  font-size: 0.86rem;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.toast-undo[hidden] { display: none; }
+.toast-undo:hover { background: #ffffff38; }
+
+.print-only { display: none; }
+
+/* Responsive */
+@media (max-width: 720px) {
+  .timer-controls {
+    width: 100%;
+    margin-inline-start: 0;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .timer-display { text-align: start; }
+  .report-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-strip { gap: 8px; }
+  .kpi-card { padding: 10px 10px; }
+  .kpi-value { font-size: 0.98rem; }
+  .entry-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .entry-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    border-top: 1px dashed var(--line);
+    padding-top: 6px;
+    margin-top: 2px;
+  }
+  .field-row-3 { grid-template-columns: 1fr; }
+  .field-row-2 { grid-template-columns: 1fr; }
+  .btn-grid { grid-template-columns: 1fr; }
+  .tab { flex: 1; padding: 10px 8px; text-align: center; }
+  .icon-btn.small { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+}
+
+@media (max-width: 420px) {
+  .timer-card { padding: 12px; }
+  .timer-toggle { min-width: 104px; padding: 10px 14px; }
+  .report-actions .secondary-btn { flex: 1 1 auto; }
+}
+
+/* Print / PDF Timesheet */
+@media print {
+  body { background: #fff; padding: 12mm; color: #111; }
+  .no-print, dialog, #toast { display: none !important; }
+  .print-only { display: block !important; }
+  .print-header { border-bottom: 2px solid #222; padding-bottom: 8px; margin-bottom: 16px; }
+  .print-header h1 { margin: 0 0 4px; font-size: 1.5rem; }
+  .print-header p { margin: 0; font-size: 0.92rem; color: #444; }
+  #panelReport[hidden] { display: flex !important; }
+  .report-card, .stat-box { box-shadow: none; border-color: #ccc; break-inside: avoid; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div class="print-only print-header">
+    <h1 id="printTitle">Timesheet</h1>
+    <p id="printMeta"></p>
+  </div>
+
+  <main class="shell">
+    <header class="topbar no-print">
+      <div class="brand">
+        <strong id="appTitle" data-text="appName">Time Tracker</strong>
+        <small class="version-line" dir="ltr"><span id="version">v001 · Beta</span> <span class="byline">by TaiOne</span></small>
+      </div>
+      <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="sampleBanner" class="sample-banner no-print" hidden>
+      <span data-text="sampleNotice">Sample data loaded so you can try everything right away.</span>
+      <div class="sample-actions">
+        <button id="dismissSample" class="btn-link" type="button" data-text="keepSample">Keep</button>
+        <button id="clearSample" class="btn-link danger-text" type="button" data-text="clearSample">Clear sample</button>
+      </div>
+    </div>
+
+    <section id="timerCard" class="timer-card no-print" aria-label="Live timer">
+      <div class="timer-inputs">
+        <div class="task-row">
+          <span id="runningDot" class="running-dot" aria-hidden="true"></span>
+          <input id="taskInput" class="task-input" type="text" maxlength="160" autocomplete="off" placeholder="What are you working on?" aria-label="Task description">
+        </div>
+        <div class="timer-meta-row">
+          <select id="projectSelect" class="project-select" aria-label="Project"></select>
+          <button id="billableToggle" class="chip-toggle" type="button" aria-pressed="true" data-text="billable">$ Billable</button>
+        </div>
+      </div>
+      <div class="timer-controls">
+        <output id="timerDisplay" class="timer-display" dir="ltr" aria-live="off">00:00:00</output>
+        <div class="timer-buttons">
+          <button id="discardTimer" class="icon-btn subtle" type="button" aria-label="Discard timer" hidden>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+          </button>
+          <button id="timerToggle" class="primary-btn timer-toggle" type="button">
+            <svg id="timerIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l15 8-15 8z"/></svg>
+            <span id="timerToggleLabel" data-text="start">Start</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="kpi-strip no-print" aria-label="Summary">
+      <div class="kpi-card">
+        <span class="kpi-label" data-text="kpiToday">Today</span>
+        <strong id="kpiToday" class="kpi-value" dir="ltr">00:00:00</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label" data-text="kpiWeek">This week</span>
+        <strong id="kpiWeek" class="kpi-value" dir="ltr">00:00:00</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label" data-text="kpiBillable">Billable (week)</span>
+        <strong id="kpiBillable" class="kpi-value" dir="ltr">$0.00</strong>
+      </div>
+    </section>
+
+    <nav class="tabs no-print" role="tablist" aria-label="Views">
+      <button id="tabLog" class="tab active" role="tab" type="button" aria-selected="true" aria-controls="panelLog" data-text="tabLog">Log</button>
+      <button id="tabProjects" class="tab" role="tab" type="button" aria-selected="false" aria-controls="panelProjects" data-text="tabProjects">Projects</button>
+      <button id="tabReport" class="tab" role="tab" type="button" aria-selected="false" aria-controls="panelReport" data-text="tabReport">Report</button>
+    </nav>
+
+    <section id="panelLog" class="panel no-print" role="tabpanel" aria-labelledby="tabLog">
+      <div class="panel-toolbar">
+        <input id="searchInput" class="toolbar-input" type="search" placeholder="Search tasks or notes…" aria-label="Search entries">
+        <select id="filterProject" class="toolbar-select" aria-label="Filter by project"></select>
+        <button id="addEntryBtn" class="secondary-btn" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span data-text="manualEntry">Add entry</span>
+        </button>
+      </div>
+      <div id="logList" class="log-list"></div>
+      <div id="logEmpty" class="empty-state" hidden>
+        <p data-text="emptyLog">No matching time entries yet. Press Start or add an entry manually.</p>
+      </div>
+    </section>
+
+    <section id="panelProjects" class="panel no-print" role="tabpanel" aria-labelledby="tabProjects" hidden>
+      <div class="panel-toolbar">
+        <label class="inline-check">
+          <input id="showArchivedToggle" type="checkbox">
+          <span data-text="showArchived">Show archived</span>
+        </label>
+        <button id="addProjectBtn" class="secondary-btn" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span data-text="newProject">New project</span>
+        </button>
+      </div>
+      <div id="projectsList" class="projects-grid"></div>
+      <div id="projectsEmpty" class="empty-state" hidden>
+        <p data-text="emptyProjects">No projects yet. Create one to categorize time and billing rates.</p>
+      </div>
+    </section>
+
+    <section id="panelReport" class="panel" role="tabpanel" aria-labelledby="tabReport" hidden>
+      <div class="panel-toolbar report-filters no-print">
+        <select id="reportRange" class="toolbar-select" aria-label="Date range">
+          <option value="today" data-text="rangeToday">Today</option>
+          <option value="week" selected data-text="rangeWeek">This week</option>
+          <option value="month" data-text="rangeMonth">This month</option>
+          <option value="all" data-text="rangeAll">All time</option>
+          <option value="custom" data-text="rangeCustom">Custom</option>
+        </select>
+        <select id="reportProject" class="toolbar-select" aria-label="Project filter"></select>
+        <label class="inline-check">
+          <input id="reportBillableOnly" type="checkbox">
+          <span data-text="billableOnly">Billable only</span>
+        </label>
+      </div>
+      <div id="reportCustomDates" class="custom-dates no-print" hidden>
+        <label><span data-text="fromDate">From</span> <input id="reportFrom" type="date"></label>
+        <label><span data-text="toDate">To</span> <input id="reportTo" type="date"></label>
+      </div>
+
+      <div class="report-summary">
+        <div class="stat-box">
+          <span class="kpi-label" data-text="totalTime">Total time</span>
+          <strong id="reportTotalTime" dir="ltr">00:00:00</strong>
+        </div>
+        <div class="stat-box">
+          <span class="kpi-label" data-text="billableTime">Billable time</span>
+          <strong id="reportBillableTime" dir="ltr">00:00:00</strong>
+        </div>
+        <div class="stat-box">
+          <span class="kpi-label" data-text="billableAmount">Billable amount</span>
+          <strong id="reportBillableAmt" dir="ltr">$0.00</strong>
+        </div>
+        <div class="stat-box">
+          <span class="kpi-label" data-text="entriesCount">Entries</span>
+          <strong id="reportEntryCount" dir="ltr">0</strong>
+        </div>
+      </div>
+
+      <div class="report-actions no-print">
+        <button id="exportCsvBtn" class="secondary-btn" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
+          <span data-text="exportCsv">Export CSV</span>
+        </button>
+        <button id="printReportBtn" class="secondary-btn" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M8 17h8v4H8z"/></svg>
+          <span data-text="printTimesheet">Print / PDF</span>
+        </button>
+        <button id="copySummaryBtn" class="secondary-btn" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+      </div>
+
+      <div class="report-card">
+        <h3 data-text="byProject">By project</h3>
+        <div id="reportBars" class="report-bars"></div>
+      </div>
+
+      <div class="report-card table-wrap">
+        <h3 data-text="timesheetDetails">Timesheet details</h3>
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th data-text="colDate">Date</th>
+              <th data-text="colProject">Project</th>
+              <th data-text="colTask">Task</th>
+              <th class="num" data-text="colHours">Hours</th>
+              <th class="num" data-text="colAmount">Amount</th>
+            </tr>
+          </thead>
+          <tbody id="reportTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-top-actions">
+      <button id="shareAppBtn" class="secondary-btn full" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
+        <span data-text="shareApp">Share Time Tracker</span>
+      </button>
+    </div>
+
+    <div class="settings-group">
+      <h3 data-text="preferences">Preferences</h3>
+      <label class="field-row">
+        <span data-text="language">Language</span>
+        <select id="language" aria-label="Language"></select>
+      </label>
+      <label class="field-row">
+        <span data-text="currency">Currency</span>
+        <select id="currencySelect" aria-label="Currency">
+          <option value="USD">USD ($)</option>
+          <option value="TWD">TWD (NT$)</option>
+          <option value="EUR">EUR (€)</option>
+          <option value="GBP">GBP (£)</option>
+          <option value="JPY">JPY (¥)</option>
+          <option value="CNY">CNY (¥)</option>
+          <option value="HKD">HKD (HK$)</option>
+          <option value="KRW">KRW (₩)</option>
+          <option value="AUD">AUD (A$)</option>
+          <option value="CAD">CAD (C$)</option>
+          <option value="SGD">SGD (S$)</option>
+        </select>
+      </label>
+      <label class="field-row">
+        <span data-text="rounding">Billing rounding</span>
+        <select id="roundingSelect" aria-label="Billing rounding">
+          <option value="1" data-text="roundExact">Exact</option>
+          <option value="300" data-text="round5">5 min</option>
+          <option value="900" data-text="round15">15 min</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="settings-group">
+      <h3 data-text="backupTitle">Backup &amp; data</h3>
+      <p class="muted-note" data-text="privacyNote">All records stay locally on this device. No account, no cloud upload. Export a JSON backup regularly before clearing browser data.</p>
+      <div class="btn-grid">
+        <button id="exportJsonBtn" class="secondary-btn" type="button" data-text="exportJson">Export JSON backup</button>
+        <button id="importJsonBtn" class="secondary-btn" type="button" data-text="importJson">Import JSON backup</button>
+        <input id="importJsonInput" type="file" accept="application/json,.json" hidden>
+      </div>
+      <div class="btn-grid">
+        <button id="loadSampleBtn" class="secondary-btn" type="button" data-text="loadSample">Load sample data</button>
+        <button id="clearAllBtn" class="secondary-btn danger-outline" type="button" data-text="clearAll">Clear all data</button>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <h3 data-text="tipsTitle">Quick tips</h3>
+      <p data-text="tipTimer">The running timer stores its **start timestamp**, so switching apps, locking your screen, or refreshing never loses elapsed time.</p>
+      <p data-text="tipCsv">Exported CSV files include **UTF-8 BOM** for clean Chinese/Unicode display in Excel and formula-injection protection.</p>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=time-tracker&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="otherAppsLink" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">More apps by TaiOne ↗</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <dialog id="entryDialog" aria-labelledby="entryDialogTitle">
+    <form id="entryForm" class="modal-form">
+      <div class="dialog-head">
+        <h2 id="entryDialogTitle" data-text="manualEntry">Add entry</h2>
+        <button id="entryClose" class="icon-btn" type="button" aria-label="Close">×</button>
+      </div>
+      <input id="entryId" type="hidden">
+      <label class="field-stack">
+        <span data-text="colTask">Task</span>
+        <input id="entryTask" type="text" maxlength="160" placeholder="What did you work on?">
+      </label>
+      <label class="field-stack">
+        <span data-text="colProject">Project</span>
+        <select id="entryProject"></select>
+      </label>
+      <div class="field-row-3">
+        <label class="field-stack">
+          <span data-text="colDate">Date</span>
+          <input id="entryDate" type="date" required>
+        </label>
+        <label class="field-stack">
+          <span data-text="startTime">Start</span>
+          <input id="entryStart" type="time" required>
+        </label>
+        <label class="field-stack">
+          <span data-text="endTime">End</span>
+          <input id="entryEnd" type="time" required>
+        </label>
+      </div>
+      <div class="preview-line">
+        <span data-text="duration">Duration</span>: <strong id="entryDurationPreview" dir="ltr">01:00:00</strong>
+      </div>
+      <label class="inline-check">
+        <input id="entryBillable" type="checkbox">
+        <span data-text="billable">Billable</span>
+      </label>
+      <label class="field-stack">
+        <span data-text="notes">Notes</span>
+        <textarea id="entryNotes" rows="2" maxlength="500"></textarea>
+      </label>
+      <div class="dialog-actions">
+        <button id="entryDeleteBtn" class="secondary-btn danger-outline" type="button" data-text="delete" hidden>Delete</button>
+        <div class="spacer"></div>
+        <button id="entryCancelBtn" class="secondary-btn" type="button" data-text="cancel">Cancel</button>
+        <button class="primary-btn" type="submit" data-text="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="projectDialog" aria-labelledby="projectDialogTitle">
+    <form id="projectForm" class="modal-form">
+      <div class="dialog-head">
+        <h2 id="projectDialogTitle" data-text="newProject">New project</h2>
+        <button id="projectClose" class="icon-btn" type="button" aria-label="Close">×</button>
+      </div>
+      <input id="projectId" type="hidden">
+      <label class="field-stack">
+        <span data-text="projectName">Project name</span>
+        <input id="projectName" type="text" maxlength="60" required>
+      </label>
+      <label class="field-stack">
+        <span data-text="clientName">Client (optional)</span>
+        <input id="projectClient" type="text" maxlength="60">
+      </label>
+      <div class="field-row-2">
+        <label class="field-stack">
+          <span data-text="hourlyRate">Hourly rate</span>
+          <input id="projectRate" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" value="0">
+        </label>
+        <div class="field-stack">
+          <span data-text="color">Color</span>
+          <input id="projectColor" type="hidden" value="#245c4c">
+          <div id="projectColorSwatches" class="swatches" role="group" aria-label="Project color"></div>
+        </div>
+      </div>
+      <label class="inline-check">
+        <input id="projectBillable" type="checkbox" checked>
+        <span data-text="defaultBillable">Billable by default</span>
+      </label>
+      <div class="dialog-actions">
+        <button id="projectDeleteBtn" class="secondary-btn danger-outline" type="button" data-text="delete" hidden>Delete</button>
+        <div class="spacer"></div>
+        <button id="projectCancelBtn" class="secondary-btn" type="button" data-text="cancel">Cancel</button>
+        <button class="primary-btn" type="submit" data-text="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+    <button id="toastUndo" class="toast-undo" type="button" data-text="undo" hidden>Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const BASE_EN = {
+  name: 'English',
+  appName: 'Time Tracker',
+  pastTitle: 'Version history',
+  pastCurrent: 'Current version',
+  pastHint: 'Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.',
+  openPast: 'Open',
+  savePast: 'Download',
+  pastAll: 'Show all versions',
+  pastLoading: 'Loading…',
+  pastEmpty: 'No earlier versions available.',
+  pastUnavailable: 'Connect to the internet and reopen version history to retry.',
+  language: 'Language',
+  auto: 'Automatic',
+  help: 'Help',
+  close: 'Close',
+  installApple: 'In Safari, tap Share → Add to Home Screen → Add.',
+  installAndroid: 'In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.',
+  multiInstallNote: 'On iOS/iPadOS, each Home Screen icon keeps its own separate local data.',
+  download: 'Download offline HTML',
+  browserUpdates: 'Your browser checks for updates when you open this page.',
+  updates: 'To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.',
+  downloadHelp: 'Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.',
+  fixedVersion: 'The HTML file never updates itself, even online. Download it again for a newer version.',
+  author: 'TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.',
+  feedback: 'Report issue / suggestion / wish',
+  otherApps: 'More apps by TaiOne ↗',
+  checkUpdate: 'Check for updates and install',
+  checking: 'Checking…',
+  latest: 'Already up to date.',
+  updated: 'Update saved. It will apply next time you open the app.',
+  updateFailed: 'Update failed. Try again when online.',
+  sampleNotice: 'Sample data loaded so you can try everything right away.',
+  keepSample: 'Keep',
+  clearSample: 'Clear sample',
+  taskPlaceholder: 'What are you working on?',
+  billable: 'Billable',
+  nonBillable: 'Non-billable',
+  start: 'Start',
+  stop: 'Stop',
+  discardTimer: 'Discard timer',
+  kpiToday: 'Today',
+  kpiWeek: 'This week',
+  kpiBillable: 'Billable (week)',
+  tabLog: 'Log',
+  tabProjects: 'Projects',
+  tabReport: 'Report',
+  searchPlaceholder: 'Search tasks or notes…',
+  allProjects: 'All projects',
+  noProject: 'No project',
+  manualEntry: 'Add entry',
+  editEntry: 'Edit entry',
+  emptyLog: 'No matching time entries yet. Press Start or add an entry manually.',
+  showArchived: 'Show archived',
+  newProject: 'New project',
+  editProject: 'Edit project',
+  emptyProjects: 'No projects yet. Create one to categorize time and billing rates.',
+  archive: 'Archive',
+  restore: 'Restore',
+  archivedBadge: 'Archived',
+  resume: 'Resume',
+  edit: 'Edit',
+  delete: 'Delete',
+  save: 'Save',
+  cancel: 'Cancel',
+  undo: 'Undo',
+  rangeToday: 'Today',
+  rangeWeek: 'This week',
+  rangeMonth: 'This month',
+  rangeAll: 'All time',
+  rangeCustom: 'Custom',
+  billableOnly: 'Billable only',
+  fromDate: 'From',
+  toDate: 'To',
+  totalTime: 'Total time',
+  billableTime: 'Billable time',
+  billableAmount: 'Billable amount',
+  entriesCount: 'Entries',
+  exportCsv: 'Export CSV',
+  printTimesheet: 'Print / PDF',
+  copySummary: 'Copy summary',
+  byProject: 'By project',
+  timesheetDetails: 'Timesheet details',
+  colDate: 'Date',
+  colProject: 'Project',
+  colTask: 'Task',
+  colHours: 'Hours',
+  colAmount: 'Amount',
+  startTime: 'Start',
+  endTime: 'End',
+  duration: 'Duration',
+  notes: 'Notes',
+  projectName: 'Project name',
+  clientName: 'Client (optional)',
+  hourlyRate: 'Hourly rate',
+  color: 'Color',
+  defaultBillable: 'Billable by default',
+  shareApp: 'Share Time Tracker',
+  shareText: 'Time Tracker — free, private, offline-first time tracking with unlimited projects, billable reports & CSV export.',
+  preferences: 'Preferences',
+  currency: 'Currency',
+  rounding: 'Billing rounding',
+  roundExact: 'Exact',
+  round5: '5 min',
+  round15: '15 min',
+  backupTitle: 'Backup & data',
+  privacyNote: 'All records stay locally on this device. No account, no cloud upload. Export a JSON backup regularly before clearing browser data.',
+  exportJson: 'Export JSON backup',
+  importJson: 'Import JSON backup',
+  loadSample: 'Load sample data',
+  clearAll: 'Clear all data',
+  tipsTitle: 'Quick tips',
+  tipTimer: 'The running timer saves its **start timestamp**, so locking your screen or refreshing never loses elapsed time.',
+  tipCsv: 'Exported CSV files include **UTF-8 BOM** for clean Excel display and formula-injection protection.',
+  todayLabel: 'Today',
+  yesterdayLabel: 'Yesterday',
+  untitledTask: 'Untitled task',
+  timesheetTitle: 'Timesheet',
+  perHour: '/hr',
+  entriesUnit: 'entries',
+  toastSaved: 'Saved.',
+  toastDeleted: 'Deleted.',
+  toastDiscarded: 'Timer discarded.',
+  toastCleared: 'All data cleared.',
+  toastSampleLoaded: 'Sample data loaded.',
+  toastSampleCleared: 'Sample data cleared.',
+  toastCsvExported: 'CSV exported.',
+  toastJsonExported: 'JSON backup downloaded.',
+  toastJsonImported: 'Backup restored.',
+  toastImportError: 'Invalid backup file.',
+  toastCopied: 'Copied to clipboard.',
+  toastCopyFailed: 'Could not copy automatically.',
+  toastRestored: 'Restored.',
+  toastUndone: 'Undone.',
+  toastStorageFallback: 'Saved in memory only (browser storage unavailable).',
+  toastInvalidRange: 'End time must be after start time.',
+  toastNeedProjectName: 'Enter a project name.',
+  toastArchived: 'Project archived.',
+  toastProjectRestored: 'Project restored.',
+  toastShared: 'Shared.',
+  toastErrorRecovery: 'Something went wrong. Reload or reset if needed.'
+};
+
+const OVERRIDES = {
+  'en': {},
+  'zh-TW': {
+    name: '繁體中文',
+    appName: '工時紀錄器',
+    pastTitle: '歷史版本',
+    pastCurrent: '目前版本',
+    pastHint: '開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。',
+    openPast: '開啟',
+    savePast: '下載',
+    pastAll: '顯示全部版本',
+    pastLoading: '載入中…',
+    pastEmpty: '目前沒有可用的舊版。',
+    pastUnavailable: '無法載入。請確認網路連線後重新展開歷史版本。',
+    language: '語言',
+    auto: '自動偵測',
+    help: '使用說明',
+    close: '關閉',
+    installApple: '在 Safari 點「分享」→「加入主畫面」→「加入」。',
+    installAndroid: '在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。',
+    multiInstallNote: '在 iOS／iPadOS 上，每一個主畫面圖示各自保存獨立的本機資料。',
+    download: '下載離線版 HTML',
+    browserUpdates: '連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。',
+    updates: '主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。',
+    downloadHelp: '另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。',
+    fixedVersion: '離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。',
+    author: 'TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。',
+    feedback: '回報問題／建議／敲碗',
+    otherApps: '查看 TaiOne 的其他應用程式 ↗',
+    checkUpdate: '檢查更新並安裝',
+    checking: '檢查中…',
+    latest: '已是最新版。',
+    updated: '新版已下載，下次開啟時生效。',
+    updateFailed: '更新失敗，請確認連線後再試。',
+    sampleNotice: '已載入範例資料，打開就能直接體驗完整流程。',
+    keepSample: '保留',
+    clearSample: '清除範例',
+    taskPlaceholder: '正在做什麼工作？',
+    billable: '可計費',
+    nonBillable: '不可計費',
+    start: '開始',
+    stop: '停止',
+    discardTimer: '捨棄計時',
+    kpiToday: '今日工時',
+    kpiWeek: '本週工時',
+    kpiBillable: '本週可請款',
+    tabLog: '紀錄',
+    tabProjects: '專案',
+    tabReport: '報表',
+    searchPlaceholder: '搜尋任務或備註…',
+    allProjects: '所有專案',
+    noProject: '未分類',
+    manualEntry: '手動新增',
+    editEntry: '編輯紀錄',
+    emptyLog: '尚無符合的工時紀錄。按下「開始」計時或手動新增一筆。',
+    showArchived: '顯示已封存',
+    newProject: '新增專案',
+    editProject: '編輯專案',
+    emptyProjects: '尚未建立專案。建立專案即可分類工時與設定時薪。',
+    archive: '封存',
+    restore: '還原',
+    archivedBadge: '已封存',
+    resume: '繼續計時',
+    edit: '編輯',
+    delete: '刪除',
+    save: '儲存',
+    cancel: '取消',
+    undo: '復原',
+    rangeToday: '今天',
+    rangeWeek: '本週',
+    rangeMonth: '本月',
+    rangeAll: '全部時間',
+    rangeCustom: '自訂區間',
+    billableOnly: '僅可計費',
+    fromDate: '起始日',
+    toDate: '結束日',
+    totalTime: '總工時',
+    billableTime: '可計費工時',
+    billableAmount: '請款金額',
+    entriesCount: '筆數',
+    exportCsv: '匯出 CSV',
+    printTimesheet: '列印／PDF',
+    copySummary: '複製摘要',
+    byProject: '各專案統計',
+    timesheetDetails: '帳單工時明細',
+    colDate: '日期',
+    colProject: '專案',
+    colTask: '任務',
+    colHours: '時數',
+    colAmount: '金額',
+    startTime: '開始',
+    endTime: '結束',
+    duration: '時長',
+    notes: '備註',
+    projectName: '專案名稱',
+    clientName: '客戶（選填）',
+    hourlyRate: '時薪',
+    color: '顏色',
+    defaultBillable: '預設可計費',
+    shareApp: '分享工時紀錄器',
+    shareText: '工時紀錄器 — 免登入、零廣告、無限專案與離線可用的工時統計與 CSV／帳單匯出工具。',
+    preferences: '偏好設定',
+    currency: '幣別',
+    rounding: '請款進位',
+    roundExact: '精確',
+    round5: '5 分鐘',
+    round15: '15 分鐘',
+    backupTitle: '備份與資料',
+    privacyNote: '所有紀錄僅保存在本機，免帳號、不上傳雲端。清除瀏覽器資料前請定期匯出 JSON 備份。',
+    exportJson: '匯出 JSON 備份',
+    importJson: '匯入 JSON 備份',
+    loadSample: '載入範例資料',
+    clearAll: '清空全部資料',
+    tipsTitle: '使用小提醒',
+    tipTimer: '計時中會記錄**開始時間戳記**，鎖屏、切換 App 或重新整理都不會漏算時間。',
+    tipCsv: '匯出的 CSV 內含 **UTF-8 BOM**，Excel 開啟中文不亂碼，並內建公式注入防護。',
+    todayLabel: '今天',
+    yesterdayLabel: '昨天',
+    untitledTask: '未命名任務',
+    timesheetTitle: '工時對帳單',
+    perHour: '/時',
+    entriesUnit: '筆',
+    toastSaved: '已儲存。',
+    toastDeleted: '已刪除。',
+    toastDiscarded: '已捨棄本次計時。',
+    toastCleared: '已清空全部資料。',
+    toastSampleLoaded: '已載入範例資料。',
+    toastSampleCleared: '已清除範例資料。',
+    toastCsvExported: '已匯出 CSV。',
+    toastJsonExported: '已下載 JSON 備份。',
+    toastJsonImported: '已還原備份。',
+    toastImportError: '備份檔案格式不正確。',
+    toastCopied: '已複製到剪貼簿。',
+    toastCopyFailed: '無法自動複製，請手動選取。',
+    toastRestored: '已還原。',
+    toastUndone: '已復原。',
+    toastStorageFallback: '僅暫存於記憶體（目前無法使用本機儲存）。',
+    toastInvalidRange: '結束時間必須晚於開始時間。',
+    toastNeedProjectName: '請輸入專案名稱。',
+    toastArchived: '已封存專案。',
+    toastProjectRestored: '已還原專案。',
+    toastShared: '已分享。',
+    toastErrorRecovery: '發生未預期錯誤，可重新載入或重設資料。'
+  },
+  'zh-CN': {
+    name: '简体中文',
+    appName: '工时记录器',
+    pastTitle: '历史版本',
+    pastCurrent: '当前版本',
+    pastHint: '旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。',
+    openPast: '打开', savePast: '下载', pastAll: '显示全部版本', pastLoading: '正在加载…',
+    pastEmpty: '暂无可用的旧版。', pastUnavailable: '加载失败。请联网后重新展开历史版本。',
+    language: '语言', auto: '自动检测', help: '使用说明', close: '关闭',
+    installApple: '在 Safari 中点“分享”→“添加到主屏幕”→“添加”。',
+    installAndroid: '在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。',
+    multiInstallNote: '在 iOS/iPadOS 上，每个主屏幕图标分别保存独立的本地数据。',
+    download: '下载离线版 HTML',
+    browserUpdates: '浏览器每次打开时自动检查并更新。',
+    updates: '主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。',
+    downloadHelp: '将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。',
+    fixedVersion: '离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。',
+    author: 'TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。',
+    feedback: '反馈问题／建议／许愿', otherApps: '查看 TaiOne 的其他应用 ↗',
+    checkUpdate: '检查更新并安装', checking: '检查中…', latest: '已是最新版。',
+    updated: '新版已下载，下次打开时生效。', updateFailed: '更新失败，请检查网络后重试。',
+    sampleNotice: '已加载示例数据，打开即可体验完整功能。', keepSample: '保留', clearSample: '清除示例',
+    taskPlaceholder: '正在做什么工作？', billable: '可计费', nonBillable: '不可计费',
+    start: '开始', stop: '停止', discardTimer: '舍弃计时',
+    kpiToday: '今日工时', kpiWeek: '本周工时', kpiBillable: '本周可请款',
+    tabLog: '记录', tabProjects: '项目', tabReport: '报表',
+    searchPlaceholder: '搜索任务或备注…', allProjects: '所有项目', noProject: '未分类',
+    manualEntry: '手动添加', editEntry: '编辑记录',
+    emptyLog: '暂无匹配的工时记录。点击“开始”或手动添加一条。',
+    showArchived: '显示已归档', newProject: '新建项目', editProject: '编辑项目',
+    emptyProjects: '尚未创建项目。', archive: '归档', restore: '还原', archivedBadge: '已归档',
+    resume: '继续', edit: '编辑', delete: '删除', save: '保存', cancel: '取消', undo: '撤销',
+    rangeToday: '今天', rangeWeek: '本周', rangeMonth: '本月', rangeAll: '全部时间', rangeCustom: '自定义',
+    billableOnly: '仅可计费', fromDate: '开始', toDate: '结束',
+    totalTime: '总工时', billableTime: '可计费工时', billableAmount: '计费金额', entriesCount: '条数',
+    exportCsv: '导出 CSV', printTimesheet: '打印／PDF', copySummary: '复制摘要',
+    byProject: '按项目统计', timesheetDetails: '工时明细',
+    colDate: '日期', colProject: '项目', colTask: '任务', colHours: '时数', colAmount: '金额',
+    startTime: '开始', endTime: '结束', duration: '时长', notes: '备注',
+    projectName: '项目名称', clientName: '客户（可选）', hourlyRate: '时薪', color: '颜色',
+    defaultBillable: '默认可计费', shareApp: '分享工时记录器',
+    shareText: '工时记录器 — 免登录、无限项目、离线可用的工时统计与 CSV 导出工具。',
+    preferences: '偏好设置', currency: '币种', rounding: '计费进位',
+    roundExact: '精确', round5: '5 分钟', round15: '15 分钟',
+    backupTitle: '备份与数据',
+    privacyNote: '所有记录仅保存在本机，无账号、不上传云端。清除浏览器数据前请导出 JSON 备份。',
+    exportJson: '导出 JSON 备份', importJson: '导入 JSON 备份', loadSample: '加载示例', clearAll: '清空全部',
+    tipsTitle: '小贴士',
+    tipTimer: '计时会保存**开始时间戳**，锁屏或刷新都不会丢失时间。',
+    tipCsv: '导出的 CSV 含 **UTF-8 BOM**，Excel 打开中文不乱码。',
+    todayLabel: '今天', yesterdayLabel: '昨天', untitledTask: '未命名任务', timesheetTitle: '工时账单',
+    perHour: '/时', entriesUnit: '条',
+    toastSaved: '已保存。', toastDeleted: '已删除。', toastDiscarded: '已舍弃计时。',
+    toastCleared: '已清空全部数据。', toastSampleLoaded: '已加载示例。', toastSampleCleared: '已清除示例。',
+    toastCsvExported: '已导出 CSV。', toastJsonExported: '已下载 JSON 备份。', toastJsonImported: '已还原备份。',
+    toastImportError: '备份文件格式不正确。', toastCopied: '已复制。', toastCopyFailed: '无法自动复制。',
+    toastRestored: '已还原。', toastUndone: '已撤销。',
+    toastStorageFallback: '仅保存在内存中（存储不可用）。',
+    toastInvalidRange: '结束时间须晚于开始时间。', toastNeedProjectName: '请输入项目名称。',
+    toastArchived: '已归档。', toastProjectRestored: '已还原项目。', toastShared: '已分享。',
+    toastErrorRecovery: '出现意外错误，可刷新或重置。'
+  },
+  'ja': {
+    name: '日本語', appName: '工数タイマー',
+    pastTitle: 'バージョン履歴', pastCurrent: '現在のバージョン',
+    pastHint: '旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。',
+    openPast: '開く', savePast: 'ダウンロード', pastAll: 'すべてのバージョンを表示', pastLoading: '読み込み中…',
+    pastEmpty: '利用できる旧版はありません。', pastUnavailable: '接続を確認して履歴を開き直してください。',
+    language: '言語', auto: '自動', help: '使い方', close: '閉じる',
+    installApple: 'Safari で「共有」→「ホーム画面に追加」→「追加」。',
+    installAndroid: 'Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。',
+    multiInstallNote: 'iOS/iPadOS ではホーム画面アイコンごとにデータが分離されます。',
+    download: 'オフライン版 HTML を保存',
+    browserUpdates: 'ブラウザでは開くたびに更新を確認します。',
+    updates: 'インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。',
+    downloadHelp: '現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。',
+    fixedVersion: 'HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。',
+    author: 'TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。',
+    feedback: '不具合報告・ご提案・リクエスト', otherApps: 'TaiOne のほかのアプリ ↗',
+    checkUpdate: '更新を確認してインストール', checking: '確認中…', latest: '最新のバージョンです。',
+    updated: '次回起動時に新しいバージョンが適用されます。', updateFailed: '更新できませんでした。接続を確認して再試行してください。',
+    sampleNotice: 'サンプルデータを読み込みました。すぐに試せます。', keepSample: '残す', clearSample: '消去',
+    taskPlaceholder: '何をしていますか？', billable: '請求対象', nonBillable: '非請求',
+    start: '開始', stop: '停止', discardTimer: '破棄',
+    kpiToday: '今日', kpiWeek: '今週', kpiBillable: '今週の請求額',
+    tabLog: 'ログ', tabProjects: '案件', tabReport: 'レポート',
+    searchPlaceholder: 'タスクやメモを検索…', allProjects: 'すべての案件', noProject: '未分類',
+    manualEntry: '手動追加', editEntry: '編集',
+    emptyLog: 'まだ記録がありません。開始ボタンを押すか手動で追加してください。',
+    showArchived: 'アーカイブ表示', newProject: '新規案件', editProject: '案件を編集',
+    archive: 'アーカイブ', restore: '復元', archivedBadge: 'アーカイブ済',
+    resume: '再開', edit: '編集', delete: '削除', save: '保存', cancel: 'キャンセル', undo: '元に戻す',
+    rangeToday: '今日', rangeWeek: '今週', rangeMonth: '今月', rangeAll: '全期間', rangeCustom: 'カスタム',
+    billableOnly: '請求対象のみ', fromDate: '開始日', toDate: '終了日',
+    totalTime: '合計時間', billableTime: '請求対象時間', billableAmount: '請求額', entriesCount: '件数',
+    exportCsv: 'CSV出力', printTimesheet: '印刷／PDF', copySummary: '概要コピー',
+    byProject: '案件別集計', timesheetDetails: '明細',
+    colDate: '日付', colProject: '案件', colTask: 'タスク', colHours: '時間', colAmount: '金額',
+    startTime: '開始', endTime: '終了', duration: '所要時間', notes: 'メモ',
+    projectName: '案件名', clientName: 'クライアント（任意）', hourlyRate: '時給', color: '色',
+    defaultBillable: '初期状態で請求対象', shareApp: 'アプリを共有',
+    preferences: '設定', currency: '通貨', rounding: '時間丸め', roundExact: '正確', round5: '5分', round15: '15分',
+    backupTitle: 'バックアップとデータ', exportJson: 'JSON書き出し', importJson: 'JSON読み込み',
+    loadSample: 'サンプル読込', clearAll: '全データ削除',
+    privacyNote: 'データは端末内のみに保存されます。定期的な JSON バックアップをおすすめします。',
+    todayLabel: '今日', yesterdayLabel: '昨日', timesheetTitle: '作業報告書', perHour: '/時間',
+    tipTimer: '計測中は**開始時刻**を保存するため、画面オフや再読込でも経過時間を失いません。',
+    tipCsv: 'CSV は **UTF-8 BOM** 付きで出力され、Excel でも文字化けしません。'
+  },
+  'ko': {
+    name: '한국어', appName: '업무 시간 기록기',
+    pastTitle: '버전 기록', pastCurrent: '현재 버전',
+    pastHint: '이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.',
+    openPast: '열기', savePast: '다운로드', pastAll: '모든 버전 표시', pastLoading: '불러오는 중…',
+    pastEmpty: '사용 가능한 이전 버전이 없습니다.', pastUnavailable: '인터넷 연결을 확인하고 버전 기록을 다시 여세요.',
+    language: '언어', auto: '자동', help: '도움말', close: '닫기',
+    installApple: 'Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.',
+    installAndroid: 'Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.',
+    download: '오프라인 HTML 다운로드',
+    browserUpdates: '브라우저에서는 열 때마다 업데이트를 확인합니다.',
+    updates: '설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.',
+    downloadHelp: '현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.',
+    fixedVersion: 'HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.',
+    author: 'TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.',
+    feedback: '문제 신고 / 제안 / 새 앱 요청', otherApps: 'TaiOne의 다른 앱 ↗',
+    checkUpdate: '업데이트 확인 및 설치', checking: '확인 중…', latest: '최신 버전입니다.',
+    updated: '새 버전은 다음에 열 때 적용됩니다.', updateFailed: '업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.',
+    start: '시작', stop: '정지', tabLog: '기록', tabProjects: '프로젝트', tabReport: '리포트',
+    kpiToday: '오늘', kpiWeek: '이번 주', kpiBillable: '청구 금액',
+    exportCsv: 'CSV 내보내기', printTimesheet: '인쇄 / PDF', save: '저장', cancel: '취소', delete: '삭제', undo: '실행 취소',
+    billable: '청구 가능', todayLabel: '오늘', yesterdayLabel: '어제', timesheetTitle: '근무 내역서'
+  },
+  'es': {
+    name: 'Español', appName: 'Registro de horas',
+    pastTitle: 'Historial de versiones', pastCurrent: 'Versión actual',
+    pastHint: 'Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.',
+    openPast: 'Abrir', savePast: 'Descargar', pastAll: 'Ver todas las versiones', pastLoading: 'Cargando…',
+    pastEmpty: 'No hay versiones anteriores disponibles.', pastUnavailable: 'Comprueba la conexión y vuelve a abrir el historial.',
+    language: 'Idioma', auto: 'Automático', help: 'Ayuda', close: 'Cerrar',
+    installApple: 'En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.',
+    installAndroid: 'En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.',
+    download: 'Descargar HTML sin conexión',
+    browserUpdates: 'El navegador busca actualizaciones al abrir la página.',
+    updates: 'Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.',
+    downloadHelp: 'Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.',
+    fixedVersion: 'El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.',
+    author: 'TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.',
+    feedback: 'Reportar problema / sugerencia / idea', otherApps: 'Más apps de TaiOne ↗',
+    checkUpdate: 'Buscar e instalar actualizaciones', checking: 'Buscando…', latest: 'Ya tienes la última versión.',
+    updated: 'La actualización se aplicará la próxima vez que abras la aplicación.', updateFailed: 'No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.',
+    start: 'Iniciar', stop: 'Detener', tabLog: 'Registro', tabProjects: 'Proyectos', tabReport: 'Informe',
+    kpiToday: 'Hoy', kpiWeek: 'Esta semana', kpiBillable: 'Facturable',
+    exportCsv: 'Exportar CSV', printTimesheet: 'Imprimir / PDF', save: 'Guardar', cancel: 'Cancelar', delete: 'Eliminar', undo: 'Deshacer'
+  },
+  'pt': {
+    name: 'Português', appName: 'Controle de horas',
+    pastTitle: 'Histórico de versões', pastCurrent: 'Versão atual',
+    pastHint: 'Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.',
+    openPast: 'Abrir', savePast: 'Baixar', pastAll: 'Ver todas as versões', pastLoading: 'Carregando…',
+    pastEmpty: 'Não há versões anteriores disponíveis.', pastUnavailable: 'Confira a conexão e abra o histórico novamente.',
+    language: 'Idioma', auto: 'Automático', help: 'Ajuda', close: 'Fechar',
+    installApple: 'No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.',
+    installAndroid: 'No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.',
+    download: 'Baixar HTML para uso offline',
+    browserUpdates: 'O navegador procura atualizações ao abrir a página.',
+    updates: 'Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.',
+    downloadHelp: 'Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.',
+    fixedVersion: 'O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.',
+    author: 'TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.',
+    feedback: 'Relatar problema / sugestão / ideia', otherApps: 'Mais apps de TaiOne ↗',
+    checkUpdate: 'Verificar e instalar atualizações', checking: 'Verificando…', latest: 'Você já tem a versão mais recente.',
+    updated: 'A nova versão será aplicada na próxima vez que abrir o app.', updateFailed: 'Falha ao atualizar. Confira a conexão e tente novamente.',
+    start: 'Iniciar', stop: 'Parar', tabLog: 'Registro', tabProjects: 'Projetos', tabReport: 'Relatório',
+    kpiToday: 'Hoje', kpiWeek: 'Esta semana', kpiBillable: 'Faturável',
+    exportCsv: 'Exportar CSV', save: 'Salvar', cancel: 'Cancelar', delete: 'Excluir', undo: 'Desfazer'
+  },
+  'fr': {
+    name: 'Français', appName: 'Suivi du temps',
+    pastTitle: 'Historique des versions', pastCurrent: 'Version actuelle',
+    pastHint: 'Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.',
+    openPast: 'Ouvrir', savePast: 'Télécharger', pastAll: 'Voir toutes les versions', pastLoading: 'Chargement…',
+    pastEmpty: 'Aucune version antérieure disponible.', pastUnavailable: 'Vérifiez votre connexion et rouvrez l’historique.',
+    language: 'Langue', auto: 'Automatique', help: 'Aide', close: 'Fermer',
+    installApple: 'Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.',
+    installAndroid: 'Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.',
+    download: 'Télécharger le fichier HTML hors ligne',
+    browserUpdates: 'Le navigateur recherche les mises à jour à chaque ouverture.',
+    updates: 'Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.',
+    downloadHelp: 'Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.',
+    fixedVersion: 'Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.',
+    author: 'TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.',
+    feedback: 'Signaler un bug / suggestion / idée', otherApps: 'Autres apps de TaiOne ↗',
+    checkUpdate: 'Rechercher et installer les mises à jour', checking: 'Vérification…', latest: 'La version est à jour.',
+    updated: 'La mise à jour s’appliquera à la prochaine ouverture.', updateFailed: 'Échec de la mise à jour. Vérifiez la connexion et réessayez.',
+    start: 'Démarrer', stop: 'Arrêter', tabLog: 'Journal', tabProjects: 'Projets', tabReport: 'Rapport',
+    kpiToday: 'Aujourd’hui', kpiWeek: 'Cette semaine', kpiBillable: 'Facturable',
+    exportCsv: 'Exporter CSV', save: 'Enregistrer', cancel: 'Annuler', delete: 'Supprimer', undo: 'Annuler'
+  },
+  'de': {
+    name: 'Deutsch', appName: 'Zeiterfassung',
+    pastTitle: 'Versionsverlauf', pastCurrent: 'Aktuelle Version',
+    pastHint: 'Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.',
+    openPast: 'Öffnen', savePast: 'Herunterladen', pastAll: 'Alle Versionen anzeigen', pastLoading: 'Wird geladen…',
+    pastEmpty: 'Keine älteren Versionen verfügbar.', pastUnavailable: 'Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.',
+    language: 'Sprache', auto: 'Automatisch', help: 'Hilfe', close: 'Schließen',
+    installApple: 'In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.',
+    installAndroid: 'Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.',
+    download: 'HTML für die Offline-Nutzung laden',
+    browserUpdates: 'Der Browser sucht bei jedem Öffnen nach Updates.',
+    updates: 'Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.',
+    downloadHelp: 'Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.',
+    fixedVersion: 'Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.',
+    author: 'TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.',
+    feedback: 'Problem melden / Vorschlag / Wunsch', otherApps: 'Mehr Apps von TaiOne ↗',
+    checkUpdate: 'Updates suchen und installieren', checking: 'Suche läuft…', latest: 'Die Version ist aktuell.',
+    updated: 'Das Update wird beim nächsten Öffnen wirksam.', updateFailed: 'Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.',
+    start: 'Starten', stop: 'Stoppen', tabLog: 'Protokoll', tabProjects: 'Projekte', tabReport: 'Bericht',
+    kpiToday: 'Heute', kpiWeek: 'Diese Woche', kpiBillable: 'Abrechenbar',
+    exportCsv: 'CSV exportieren', printTimesheet: 'Drucken / PDF', copySummary: 'Kopieren',
+    save: 'Speichern', cancel: 'Abbrechen', delete: 'Löschen', undo: 'Rückgängig',
+    billable: 'Abrechenbar', manualEntry: 'Eintrag +', newProject: 'Projekt +',
+    shareApp: 'Zeiterfassung teilen', preferences: 'Einstellungen', backupTitle: 'Sicherung & Daten',
+    exportJson: 'JSON sichern', importJson: 'JSON laden', loadSample: 'Beispieldaten', clearAll: 'Alles löschen'
+  },
+  'it': {
+    name: 'Italiano', appName: 'Registro ore',
+    pastTitle: 'Cronologia versioni', pastCurrent: 'Versione attuale',
+    pastHint: 'Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.',
+    openPast: 'Apri', savePast: 'Scarica', pastAll: 'Mostra tutte le versioni', pastLoading: 'Caricamento…',
+    pastEmpty: 'Nessuna versione precedente disponibile.', pastUnavailable: 'Controlla la connessione e riapri la cronologia.',
+    language: 'Lingua', auto: 'Automatica', help: 'Guida', close: 'Chiudi',
+    installApple: 'In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.',
+    installAndroid: 'In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.',
+    download: 'Scarica HTML per l’uso offline',
+    browserUpdates: 'Il browser cerca aggiornamenti a ogni apertura.',
+    updates: 'Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.',
+    downloadHelp: 'Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.',
+    fixedVersion: 'Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.',
+    author: 'TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.',
+    feedback: 'Segnala problema / suggerimento / idea', otherApps: 'Altre app di TaiOne ↗',
+    checkUpdate: 'Cerca e installa aggiornamenti', checking: 'Verifica in corso…', latest: 'Hai già la versione più recente.',
+    updated: 'L’aggiornamento sarà applicato alla prossima apertura.', updateFailed: 'Aggiornamento non riuscito. Verifica la connessione e riprova.',
+    start: 'Avvia', stop: 'Ferma', tabLog: 'Registro', tabProjects: 'Progetti', tabReport: 'Report',
+    save: 'Salva', cancel: 'Annulla', delete: 'Elimina', undo: 'Annulla'
+  },
+  'ru': {
+    name: 'Русский', appName: 'Учёт времени',
+    pastTitle: 'История версий', pastCurrent: 'Текущая версия',
+    pastHint: 'Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.',
+    openPast: 'Открыть', savePast: 'Скачать', pastAll: 'Все версии', pastLoading: 'Загрузка…',
+    pastEmpty: 'Нет доступных предыдущих версий.', pastUnavailable: 'Проверьте подключение и снова откройте историю версий.',
+    language: 'Язык', auto: 'Автоматически', help: 'Справка', close: 'Закрыть',
+    installApple: 'В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».',
+    installAndroid: 'В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.',
+    download: 'Скачать HTML для работы офлайн',
+    browserUpdates: 'При каждом открытии браузер проверяет обновления.',
+    updates: 'Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.',
+    downloadHelp: 'Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.',
+    fixedVersion: 'HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.',
+    author: 'TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.',
+    feedback: 'Сообщить о проблеме / идея / пожелание', otherApps: 'Другие приложения TaiOne ↗',
+    checkUpdate: 'Проверить и установить обновления', checking: 'Проверка…', latest: 'У вас последняя версия.',
+    updated: 'Новая версия будет доступна при следующем запуске.', updateFailed: 'Не удалось обновить. Проверьте подключение и повторите попытку.',
+    start: 'Старт', stop: 'Стоп', tabLog: 'Журнал', tabProjects: 'Проекты', tabReport: 'Отчёт',
+    save: 'Сохранить', cancel: 'Отмена', delete: 'Удалить', undo: 'Отменить'
+  },
+  'tr': {
+    name: 'Türkçe', appName: 'Zaman Takibi',
+    pastTitle: 'Sürüm geçmişi', pastCurrent: 'Geçerli sürüm',
+    pastHint: 'Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.',
+    openPast: 'Aç', savePast: 'İndir', pastAll: 'Tüm sürümleri göster', pastLoading: 'Yükleniyor…',
+    pastEmpty: 'Önceki sürüm yok.', pastUnavailable: 'Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.',
+    language: 'Dil', auto: 'Otomatik', help: 'Yardım', close: 'Kapat',
+    installApple: 'Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.',
+    installAndroid: 'Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.',
+    download: 'Çevrimdışı HTML dosyasını indir',
+    browserUpdates: 'Tarayıcı her açılışta güncellemeleri denetler.',
+    updates: 'Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.',
+    downloadHelp: 'Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.',
+    fixedVersion: 'HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.',
+    author: 'TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.',
+    feedback: 'Sorun bildir / öneri / yeni uygulama isteği', otherApps: 'TaiOne’ın diğer uygulamaları ↗',
+    checkUpdate: 'Güncellemeleri denetle ve yükle', checking: 'Kontrol ediliyor…', latest: 'Sürüm güncel.',
+    updated: 'Güncelleme bir sonraki açılışta uygulanacak.', updateFailed: 'Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.',
+    start: 'Başlat', stop: 'Durdur', tabLog: 'Kayıt', tabProjects: 'Projeler', tabReport: 'Rapor'
+  },
+  'ar': {
+    name: 'العربية', appName: 'متتبع الوقت',
+    pastTitle: 'سجل الإصدارات', pastCurrent: 'الإصدار الحالي',
+    pastHint: 'افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.',
+    openPast: 'فتح', savePast: 'تنزيل', pastAll: 'عرض كل الإصدارات', pastLoading: 'جارٍ التحميل…',
+    pastEmpty: 'لا توجد إصدارات سابقة متاحة.', pastUnavailable: 'تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.',
+    language: 'اللغة', auto: 'تلقائي', help: 'المساعدة', close: 'إغلاق',
+    installApple: 'في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.',
+    installAndroid: 'في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.',
+    download: 'تنزيل ملف HTML للعمل دون اتصال',
+    browserUpdates: 'يتحقق المتصفح من التحديثات عند كل فتح.',
+    updates: 'لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.',
+    downloadHelp: 'احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.',
+    fixedVersion: 'لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.',
+    author: 'يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.',
+    feedback: 'الإبلاغ عن مشكلة / اقتراح / أمنية', otherApps: 'المزيد من تطبيقات TaiOne ↗',
+    checkUpdate: 'التحقق من التحديثات وتثبيتها', checking: 'جارٍ التحقّق…', latest: 'لديك أحدث إصدار.',
+    updated: 'سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.', updateFailed: 'تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.',
+    start: 'بدء', stop: 'إيقاف', tabLog: 'السجل', tabProjects: 'المشاريع', tabReport: 'التقرير',
+    kpiToday: 'اليوم', kpiWeek: 'هذا الأسبوع', kpiBillable: 'قابل للفوترة',
+    billable: 'قابل للفوترة', manualEntry: 'إضافة', newProject: 'مشروع جديد',
+    exportCsv: 'تصدير CSV', printTimesheet: 'طباعة / PDF', copySummary: 'نسخ الملخص',
+    save: 'حفظ', cancel: 'إلغاء', delete: 'حذف', undo: 'تراجع',
+    shareApp: 'مشاركة متتبع الوقت', preferences: 'التفضيلات', backupTitle: 'النسخ الاحتياطي'
+  },
+  'hi': {
+    name: 'हिन्दी', appName: 'समय ट्रैकर',
+    pastTitle: 'संस्करण इतिहास', pastCurrent: 'मौजूदा संस्करण',
+    pastHint: 'अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।',
+    openPast: 'खोलें', savePast: 'डाउनलोड करें', pastAll: 'सभी संस्करण दिखाएँ', pastLoading: 'लोड हो रहा है…',
+    pastEmpty: 'कोई पुराना संस्करण उपलब्ध नहीं है।', pastUnavailable: 'इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।',
+    language: 'भाषा', auto: 'स्वचालित', help: 'सहायता', close: 'बंद करें',
+    installApple: 'Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।',
+    installAndroid: 'Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।',
+    download: 'ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें',
+    browserUpdates: 'ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।',
+    updates: 'इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।',
+    downloadHelp: 'मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।',
+    fixedVersion: 'इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।',
+    author: 'TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।',
+    feedback: 'समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध', otherApps: 'TaiOne के अन्य ऐप ↗',
+    checkUpdate: 'अपडेट देखें और इंस्टॉल करें', checking: 'जाँच जारी है…', latest: 'आपके पास नवीनतम संस्करण है।',
+    updated: 'अगली बार ऐप खोलने पर नया संस्करण लागू होगा।', updateFailed: 'अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।',
+    start: 'शुरू', stop: 'रोकें', tabLog: 'लॉग', tabProjects: 'प्रोजेक्ट', tabReport: 'रिपोर्ट'
+  },
+  'bn': {
+    name: 'বাংলা', appName: 'সময় ট্র্যাকার',
+    pastTitle: 'সংস্করণের ইতিহাস', pastCurrent: 'বর্তমান সংস্করণ',
+    pastHint: 'আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।',
+    openPast: 'খুলুন', savePast: 'ডাউনলোড', pastAll: 'সব সংস্করণ দেখুন', pastLoading: 'লোড হচ্ছে…',
+    pastEmpty: 'কোনো পুরোনো সংস্করণ নেই।', pastUnavailable: 'ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।',
+    language: 'ভাষা', auto: 'স্বয়ংক্রিয়', help: 'সহায়তা', close: 'বন্ধ করুন',
+    installApple: 'Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।',
+    installAndroid: 'Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।',
+    download: 'অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন',
+    browserUpdates: 'ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।',
+    updates: 'ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।',
+    downloadHelp: 'বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।',
+    fixedVersion: 'ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।',
+    author: 'TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।',
+    feedback: 'সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ', otherApps: 'TaiOne-এর আরও অ্যাপ ↗',
+    checkUpdate: 'আপডেট খুঁজুন ও ইনস্টল করুন', checking: 'যাচাই চলছে…', latest: 'আপনার কাছে সর্বশেষ সংস্করণ আছে।',
+    updated: 'পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।', updateFailed: 'আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।',
+    start: 'শুরু', stop: 'থামুন', tabLog: 'লগ', tabProjects: 'প্রজেক্ট', tabReport: 'রিপোর্ট'
+  },
+  'id': {
+    name: 'Bahasa Indonesia', appName: 'Pencatat Waktu',
+    pastTitle: 'Riwayat versi', pastCurrent: 'Versi saat ini',
+    pastHint: 'Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.',
+    openPast: 'Buka', savePast: 'Unduh', pastAll: 'Tampilkan semua versi', pastLoading: 'Memuat…',
+    pastEmpty: 'Belum ada versi sebelumnya.', pastUnavailable: 'Periksa koneksi internet dan buka kembali riwayat versi.',
+    language: 'Bahasa', auto: 'Otomatis', help: 'Bantuan', close: 'Tutup',
+    installApple: 'Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.',
+    installAndroid: 'Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.',
+    download: 'Unduh HTML untuk penggunaan offline',
+    browserUpdates: 'Browser memeriksa pembaruan setiap kali dibuka.',
+    updates: 'Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.',
+    downloadHelp: 'Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.',
+    fixedVersion: 'File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.',
+    author: 'TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.',
+    feedback: 'Laporkan masalah / saran / ide aplikasi', otherApps: 'Aplikasi TaiOne lainnya ↗',
+    checkUpdate: 'Periksa dan instal pembaruan', checking: 'Memeriksa…', latest: 'Versi sudah terbaru.',
+    updated: 'Pembaruan akan diterapkan saat aplikasi dibuka kembali.', updateFailed: 'Pembaruan gagal. Periksa koneksi dan coba lagi.',
+    start: 'Mulai', stop: 'Berhenti', tabLog: 'Catatan', tabProjects: 'Proyek', tabReport: 'Laporan'
+  },
+  'vi': {
+    name: 'Tiếng Việt', appName: 'Chấm công giờ làm',
+    pastTitle: 'Lịch sử phiên bản', pastCurrent: 'Phiên bản hiện tại',
+    pastHint: 'Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.',
+    openPast: 'Mở', savePast: 'Tải xuống', pastAll: 'Hiện tất cả phiên bản', pastLoading: 'Đang tải…',
+    pastEmpty: 'Chưa có phiên bản cũ.', pastUnavailable: 'Kiểm tra kết nối rồi mở lại lịch sử phiên bản.',
+    language: 'Ngôn ngữ', auto: 'Tự động', help: 'Hướng dẫn', close: 'Đóng',
+    installApple: 'Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.',
+    installAndroid: 'Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.',
+    download: 'Tải tệp HTML dùng ngoại tuyến',
+    browserUpdates: 'Trình duyệt kiểm tra cập nhật mỗi khi mở.',
+    updates: 'Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.',
+    downloadHelp: 'Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.',
+    fixedVersion: 'Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.',
+    author: 'TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.',
+    feedback: 'Báo lỗi / góp ý / đề xuất ứng dụng', otherApps: 'Ứng dụng khác của TaiOne ↗',
+    checkUpdate: 'Kiểm tra và cài đặt bản cập nhật', checking: 'Đang kiểm tra…', latest: 'Bạn đang dùng phiên bản mới nhất.',
+    updated: 'Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.', updateFailed: 'Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.',
+    start: 'Bắt đầu', stop: 'Dừng', tabLog: 'Nhật ký', tabProjects: 'Dự án', tabReport: 'Báo cáo'
+  },
+  'th': {
+    name: 'ไทย', appName: 'ตัวบันทึกเวลาทำงาน',
+    pastTitle: 'ประวัติเวอร์ชัน', pastCurrent: 'เวอร์ชันปัจจุบัน',
+    pastHint: 'เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง',
+    openPast: 'เปิด', savePast: 'ดาวน์โหลด', pastAll: 'แสดงทุกเวอร์ชัน', pastLoading: 'กำลังโหลด…',
+    pastEmpty: 'ไม่มีเวอร์ชันเก่าให้ใช้', pastUnavailable: 'ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง',
+    language: 'ภาษา', auto: 'อัตโนมัติ', help: 'วิธีใช้', close: 'ปิด',
+    installApple: 'ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม',
+    installAndroid: 'ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ',
+    download: 'ดาวน์โหลด HTML สำหรับใช้ออฟไลน์',
+    browserUpdates: 'เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด',
+    updates: 'หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป',
+    downloadHelp: 'บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต',
+    fixedVersion: 'ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง',
+    author: 'TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย',
+    feedback: 'แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่', otherApps: 'แอปอื่นของ TaiOne ↗',
+    checkUpdate: 'ตรวจสอบและติดตั้งการอัปเดต', checking: 'กำลังตรวจสอบ…', latest: 'คุณใช้เวอร์ชันล่าสุดแล้ว',
+    updated: 'เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป', updateFailed: 'อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง',
+    start: 'เริ่ม', stop: 'หยุด', tabLog: 'บันทึก', tabProjects: 'โปรเจกต์', tabReport: 'รายงาน'
+  }
+};
+
+const messages = Object.fromEntries(
+  Object.entries(OVERRIDES).map(([code, patch]) => [code, Object.assign({}, BASE_EN, patch)])
+);
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Pure state, persistence, math, sample data, CSV/JSON serialization for Time Tracker.
+const TT_STORAGE_KEY = 'time-tracker.state.v1';
+const TT_LANG_KEY = 'time-tracker.language';
+const TT_SCHEMA_VERSION = 1;
+
+const TT_CURRENCIES = Object.freeze({
+  USD: { symbol: '$', decimals: 2 },
+  TWD: { symbol: 'NT$', decimals: 0 },
+  EUR: { symbol: '€', decimals: 2 },
+  GBP: { symbol: '£', decimals: 2 },
+  JPY: { symbol: '¥', decimals: 0 },
+  CNY: { symbol: '¥', decimals: 2 },
+  HKD: { symbol: 'HK$', decimals: 2 },
+  KRW: { symbol: '₩', decimals: 0 },
+  AUD: { symbol: 'A$', decimals: 2 },
+  CAD: { symbol: 'C$', decimals: 2 },
+  SGD: { symbol: 'S$', decimals: 2 }
+});
+
+const TT_COLORS = Object.freeze([
+  '#245c4c', // Forest pine
+  '#3e6b89', // Slate blue
+  '#8c5a3c', // Warm walnut
+  '#b5533c', // Terracotta
+  '#6b5b8c', // Muted plum
+  '#5d7a47', // Sage olive
+  '#4e6569', // Deep teal-gray
+  '#94713b'  // Ochre brass
+]);
+
+function ttUid(prefix) {
+  return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+}
+
+function ttPad2(n) {
+  return String(Math.floor(Math.abs(n))).padStart(2, '0');
+}
+
+function ttDateKey(dateObj) {
+  return dateObj.getFullYear() + '-' + ttPad2(dateObj.getMonth() + 1) + '-' + ttPad2(dateObj.getDate());
+}
+
+function ttTimeHM(dateObj) {
+  return ttPad2(dateObj.getHours()) + ':' + ttPad2(dateObj.getMinutes());
+}
+
+function ttParseLocalDateTime(dateStr, timeStr) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr || '') || !/^\d{2}:\d{2}$/.test(timeStr || '')) return null;
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const [hh, mm] = timeStr.split(':').map(Number);
+  const dt = new Date(y, m - 1, d, hh, mm, 0, 0);
+  if (Number.isNaN(dt.getTime())) return null;
+  return dt.getTime();
+}
+
+function ttStartOfDay(ts) {
+  const d = new Date(ts);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+function ttStartOfWeek(ts) {
+  const d = new Date(ts);
+  d.setHours(0, 0, 0, 0);
+  const day = d.getDay();
+  const diff = day === 0 ? -6 : 1 - day; // Monday start
+  d.setDate(d.getDate() + diff);
+  return d.getTime();
+}
+
+function ttStartOfMonth(ts) {
+  const d = new Date(ts);
+  return new Date(d.getFullYear(), d.getMonth(), 1, 0, 0, 0, 0).getTime();
+}
+
+function ttFormatDuration(totalSeconds) {
+  const sec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  return String(h).padStart(2, '0') + ':' + ttPad2(m) + ':' + ttPad2(s);
+}
+
+function ttFormatHoursShort(totalSeconds) {
+  const hours = Math.max(0, (Number(totalSeconds) || 0) / 3600);
+  return hours.toFixed(2);
+}
+
+function ttRoundSeconds(seconds, roundingSec) {
+  const sec = Math.max(0, Number(seconds) || 0);
+  const step = Number(roundingSec) || 1;
+  if (step <= 1) return Math.round(sec);
+  return Math.ceil(sec / step) * step;
+}
+
+function ttFormatMoney(amount, currencyCode) {
+  const info = TT_CURRENCIES[currencyCode] || TT_CURRENCIES.USD;
+  const val = Number.isFinite(amount) ? amount : 0;
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: 'currency',
+      currency: Object.hasOwn(TT_CURRENCIES, currencyCode) ? currencyCode : 'USD',
+      minimumFractionDigits: info.decimals,
+      maximumFractionDigits: info.decimals
+    }).format(val);
+  } catch {
+    return info.symbol + val.toFixed(info.decimals);
+  }
+}
+
+function ttDefaultCurrencyForLang(lang) {
+  if (lang === 'zh-TW') return 'TWD';
+  if (lang === 'zh-CN') return 'CNY';
+  if (lang === 'ja') return 'JPY';
+  if (lang === 'ko') return 'KRW';
+  if (['de', 'fr', 'es', 'it', 'pt'].includes(lang)) return 'EUR';
+  return 'USD';
+}
+
+function ttEmptyState(lang) {
+  return {
+    schemaVersion: TT_SCHEMA_VERSION,
+    isSample: false,
+    settings: {
+      currency: ttDefaultCurrencyForLang(lang),
+      roundingSec: 1
+    },
+    activeTimer: null,
+    projects: [],
+    entries: []
+  };
+}
+
+function ttCreateSampleState(lang) {
+  const currency = ttDefaultCurrencyForLang(lang);
+  const isZh = lang === 'zh-TW' || lang === 'zh-CN';
+  const rateScale = currency === 'TWD' ? 1200 : currency === 'JPY' ? 6000 : currency === 'KRW' ? 50000 : currency === 'CNY' ? 300 : 85;
+  const rateAlt = currency === 'TWD' ? 1500 : currency === 'JPY' ? 7500 : currency === 'KRW' ? 65000 : currency === 'CNY' ? 380 : 110;
+
+  const p1 = {
+    id: 'prj_web',
+    name: lang === 'zh-TW' ? '客戶網站設計' : lang === 'zh-CN' ? '客户网站设计' : 'Client Website',
+    client: lang === 'zh-TW' ? '北風工作室' : lang === 'zh-CN' ? '北风工作室' : 'Northwind Studio',
+    color: TT_COLORS[0],
+    hourlyRate: rateScale,
+    billableDefault: true,
+    archived: false
+  };
+  const p2 = {
+    id: 'prj_app',
+    name: lang === 'zh-TW' ? '行動版介面優化' : lang === 'zh-CN' ? '移动端界面优化' : 'Mobile App UI',
+    client: lang === 'zh-TW' ? '港灣科技' : lang === 'zh-CN' ? '港湾科技' : 'Harbor Labs',
+    color: TT_COLORS[1],
+    hourlyRate: rateAlt,
+    billableDefault: true,
+    archived: false
+  };
+  const p3 = {
+    id: 'prj_res',
+    name: lang === 'zh-TW' ? '產品研究與訪談' : lang === 'zh-CN' ? '产品研究与访谈' : 'Product Research',
+    client: isZh ? '內部專案' : 'Internal',
+    color: TT_COLORS[2],
+    hourlyRate: 0,
+    billableDefault: false,
+    archived: false
+  };
+  const p4 = {
+    id: 'prj_adm',
+    name: lang === 'zh-TW' ? '行政與信件' : lang === 'zh-CN' ? '行政与邮件' : 'Admin & Email',
+    client: isZh ? '內部專案' : 'Internal',
+    color: TT_COLORS[6],
+    hourlyRate: 0,
+    billableDefault: false,
+    archived: false
+  };
+
+  const now = new Date();
+  const baseDay = (daysAgo, hour, minute) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo, hour, minute, 0, 0);
+    return d.getTime();
+  };
+  const min = 60 * 1000;
+  const entries = [
+    {
+      id: 'ent_s1',
+      projectId: p1.id,
+      task: lang === 'zh-TW' ? '首頁版型定稿與響應式校對' : lang === 'zh-CN' ? '首页版式定稿与响应式校对' : 'Landing page layout & RWD polish',
+      startMs: baseDay(0, 9, 15),
+      endMs: baseDay(0, 11, 0),
+      billable: true,
+      notes: lang === 'zh-TW' ? '已對齊桌面與手機寬度' : 'Desktop & mobile breakpoints checked'
+    },
+    {
+      id: 'ent_s2',
+      projectId: p4.id,
+      task: lang === 'zh-TW' ? '每週例會與客戶信件回覆' : lang === 'zh-CN' ? '每周例会与客户邮件回复' : 'Weekly sync & client emails',
+      startMs: baseDay(0, 11, 15),
+      endMs: baseDay(0, 11, 55),
+      billable: false,
+      notes: ''
+    },
+    {
+      id: 'ent_s3',
+      projectId: p2.id,
+      task: lang === 'zh-TW' ? '結帳流程按鈕間距與微互動' : lang === 'zh-CN' ? '结账流程按钮间距与微交互' : 'Checkout flow spacing & micro-interactions',
+      startMs: baseDay(0, 13, 30),
+      endMs: baseDay(0, 15, 15),
+      billable: true,
+      notes: ''
+    },
+    {
+      id: 'ent_s4',
+      projectId: p1.id,
+      task: lang === 'zh-TW' ? '元件庫色彩對比度檢查' : lang === 'zh-CN' ? '组件库色彩对比度检查' : 'Component library contrast audit',
+      startMs: baseDay(1, 10, 0),
+      endMs: baseDay(1, 12, 10),
+      billable: true,
+      notes: 'WCAG AA'
+    },
+    {
+      id: 'ent_s5',
+      projectId: p3.id,
+      task: lang === 'zh-TW' ? '訪談紀錄整理與痛點歸納' : lang === 'zh-CN' ? '访谈记录整理与痛点归纳' : 'User interview synthesis',
+      startMs: baseDay(1, 14, 0),
+      endMs: baseDay(1, 15, 30),
+      billable: false,
+      notes: ''
+    }
+  ];
+
+  // Keep a 6th entry within this week if possible, else 1 day ago afternoon.
+  const weekStart = ttStartOfWeek(now.getTime());
+  const twoDaysAgo = baseDay(2, 9, 30);
+  if (twoDaysAgo >= weekStart) {
+    entries.push({
+      id: 'ent_s6',
+      projectId: p2.id,
+      task: lang === 'zh-TW' ? '原型架構與導覽設計' : lang === 'zh-CN' ? '原型架构与导航设计' : 'Information architecture & nav wireframe',
+      startMs: twoDaysAgo,
+      endMs: twoDaysAgo + 105 * min,
+      billable: true,
+      notes: ''
+    });
+  } else {
+    entries.push({
+      id: 'ent_s6',
+      projectId: p2.id,
+      task: lang === 'zh-TW' ? '原型架構與導覽設計' : lang === 'zh-CN' ? '原型架构与导航设计' : 'Information architecture & nav wireframe',
+      startMs: baseDay(0, 8, 0),
+      endMs: baseDay(0, 9, 0),
+      billable: true,
+      notes: ''
+    });
+  }
+
+  return {
+    schemaVersion: TT_SCHEMA_VERSION,
+    isSample: true,
+    settings: { currency, roundingSec: 1 },
+    activeTimer: null,
+    projects: [p1, p2, p3, p4],
+    entries
+  };
+}
+
+function ttSanitizeColor(color) {
+  return typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color) ? color : TT_COLORS[0];
+}
+
+function ttSanitizeState(raw, fallbackLang) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if (!Array.isArray(raw.projects) || !Array.isArray(raw.entries)) return null;
+
+  const currency = typeof raw.settings?.currency === 'string' && Object.hasOwn(TT_CURRENCIES, raw.settings.currency)
+    ? raw.settings.currency
+    : ttDefaultCurrencyForLang(fallbackLang);
+  const roundingRaw = Number(raw.settings?.roundingSec);
+  const roundingSec = [1, 300, 900].includes(roundingRaw) ? roundingRaw : 1;
+
+  const projectIds = new Set();
+  const projects = [];
+  for (const p of raw.projects) {
+    if (!p || typeof p !== 'object') continue;
+    const name = String(p.name ?? '').trim().slice(0, 60);
+    if (!name) continue;
+    const id = typeof p.id === 'string' && p.id.trim() ? p.id.trim().slice(0, 64) : ttUid('prj');
+    if (projectIds.has(id)) continue;
+    projectIds.add(id);
+    const rate = Number(p.hourlyRate);
+    projects.push({
+      id,
+      name,
+      client: String(p.client ?? '').trim().slice(0, 60),
+      color: ttSanitizeColor(p.color),
+      hourlyRate: Number.isFinite(rate) && rate >= 0 && rate <= 1000000 ? rate : 0,
+      billableDefault: Boolean(p.billableDefault),
+      archived: Boolean(p.archived)
+    });
+  }
+
+  const entryIds = new Set();
+  const entries = [];
+  for (const e of raw.entries) {
+    if (!e || typeof e !== 'object') continue;
+    const startMs = Number(e.startMs);
+    const endMs = Number(e.endMs);
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) continue;
+    const id = typeof e.id === 'string' && e.id.trim() ? e.id.trim().slice(0, 64) : ttUid('ent');
+    if (entryIds.has(id)) continue;
+    entryIds.add(id);
+    const pid = typeof e.projectId === 'string' && projectIds.has(e.projectId) ? e.projectId : '';
+    entries.push({
+      id,
+      projectId: pid,
+      task: String(e.task ?? '').trim().slice(0, 160),
+      startMs: Math.round(startMs),
+      endMs: Math.round(endMs),
+      billable: Boolean(e.billable),
+      notes: String(e.notes ?? '').trim().slice(0, 500)
+    });
+  }
+
+  let activeTimer = null;
+  if (raw.activeTimer && typeof raw.activeTimer === 'object') {
+    const startMs = Number(raw.activeTimer.startMs);
+    if (Number.isFinite(startMs) && startMs > 0) {
+      const pid = typeof raw.activeTimer.projectId === 'string' && projectIds.has(raw.activeTimer.projectId)
+        ? raw.activeTimer.projectId
+        : (projects.find(p => !p.archived)?.id || '');
+      activeTimer = {
+        startMs: Math.round(startMs),
+        projectId: pid,
+        task: String(raw.activeTimer.task ?? '').slice(0, 160),
+        billable: Boolean(raw.activeTimer.billable)
+      };
+    }
+  }
+
+  return {
+    schemaVersion: TT_SCHEMA_VERSION,
+    isSample: Boolean(raw.isSample),
+    settings: { currency, roundingSec },
+    activeTimer,
+    projects,
+    entries
+  };
+}
+
+function ttLoadState(lang) {
+  let rawText = null;
+  let storageAvailable = true;
+  try {
+    rawText = localStorage.getItem(TT_STORAGE_KEY);
+  } catch {
+    storageAvailable = false;
+  }
+  if (!storageAvailable) {
+    return { state: ttCreateSampleState(lang), storageAvailable: false, recovered: false };
+  }
+  if (rawText === null) {
+    return { state: ttCreateSampleState(lang), storageAvailable: true, recovered: false };
+  }
+  try {
+    const parsed = JSON.parse(rawText);
+    const clean = ttSanitizeState(parsed, lang);
+    if (clean) return { state: clean, storageAvailable: true, recovered: false };
+  } catch {
+    // Fall through to safe recovery.
+  }
+  return { state: ttEmptyState(lang), storageAvailable: true, recovered: true };
+}
+
+function ttSaveState(state) {
+  try {
+    localStorage.setItem(TT_STORAGE_KEY, JSON.stringify(state));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function ttCloneState(state) {
+  return JSON.parse(JSON.stringify(state));
+}
+
+function ttCsvCell(value, isNumeric = false) {
+  if (isNumeric) {
+    return Number.isFinite(Number(value)) ? String(value) : '0';
+  }
+  let text = String(value ?? '');
+  // Neutralize spreadsheet formula injection (=, +, -, @, tab, CR)
+  if (/^[=+\-@\t\r]/.test(text)) {
+    text = "'" + text;
+  }
+  if (/[",\r\n]/.test(text)) {
+    return '"' + text.replaceAll('"', '""') + '"';
+  }
+  return text;
+}
+
+function ttBuildCsv(rows) {
+  const header = [
+    'Date', 'Start', 'End', 'Duration (sec)', 'Duration (hrs)',
+    'Project', 'Client', 'Task', 'Billable', 'Hourly Rate', 'Amount', 'Currency', 'Notes'
+  ];
+  const lines = [header.map(c => ttCsvCell(c)).join(',')];
+  for (const r of rows) {
+    lines.push([
+      ttCsvCell(r.date),
+      ttCsvCell(r.start),
+      ttCsvCell(r.end),
+      ttCsvCell(r.roundedSec, true),
+      ttCsvCell(r.hours, true),
+      ttCsvCell(r.projectName),
+      ttCsvCell(r.client),
+      ttCsvCell(r.task),
+      ttCsvCell(r.billable ? 'Yes' : 'No'),
+      ttCsvCell(r.rate, true),
+      ttCsvCell(r.amount.toFixed(2), true),
+      ttCsvCell(r.currency),
+      ttCsvCell(r.notes)
+    ].join(','));
+  }
+  // UTF-8 BOM ensures Excel opens Chinese / Unicode characters cleanly.
+  return '\uFEFF' + lines.join('\r\n');
+}
+
+function ttBuildBackupJson(state) {
+  return JSON.stringify({
+    app: 'time-tracker',
+    exportedAt: new Date().toISOString(),
+    ...state
+  }, null, 2);
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    TT_STORAGE_KEY, TT_LANG_KEY, TT_SCHEMA_VERSION, TT_CURRENCIES, TT_COLORS,
+    ttFormatDuration, ttFormatHoursShort, ttRoundSeconds, ttSanitizeState,
+    ttCreateSampleState, ttCsvCell, ttBuildCsv, ttBuildBackupJson
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+
+const SVG_PLAY = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l15 8-15 8z"/></svg>';
+const SVG_STOP = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
+const SVG_RESUME = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5l13 7-13 7z"/></svg>';
+const SVG_EDIT = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+const SVG_TRASH = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>';
+
+const helpDialog = el('helpDialog');
+const entryDialog = el('entryDialog');
+const projectDialog = el('projectDialog');
+const language = el('language');
+const toast = el('toast');
+const toastMsg = el('toastMsg');
+const toastUndo = el('toastUndo');
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(TT_LANG_KEY)); } catch {}
+const initialLang = choice || detectLanguage(navigator.languages, navigator.language);
+
+const loadResult = ttLoadState(initialLang);
+let state = loadResult.state;
+let storageOk = loadResult.storageAvailable;
+let activeTab = 'log';
+let timerIntervalId = 0;
+let toastTimer = 0;
+let undoCallback = null;
+let lastReportRows = [];
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function tr(key) {
+  const dict = messages[currentLang()] || messages.en;
+  return dict[key] ?? messages.en[key] ?? key;
+}
+
+function isTimerRunning() {
+  return Boolean(state.activeTimer && Number.isFinite(state.activeTimer.startMs));
+}
+
+function makeEl(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  return node;
+}
+
+function renderRichText(node, text) {
+  node.replaceChildren();
+  const parts = String(text || '').split(/(\*\*[^*]+\*\*)/g);
+  for (const part of parts) {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      node.append(makeEl('strong', '', part.slice(2, -2)));
+    } else if (part) {
+      node.append(document.createTextNode(part));
+    }
+  }
+}
+
+function showToast(message, options = {}) {
+  if (!toast || !toastMsg) return;
+  clearTimeout(toastTimer);
+  undoCallback = typeof options.onUndo === 'function' ? options.onUndo : null;
+  toastMsg.textContent = String(message ?? '');
+  toastUndo.hidden = !undoCallback;
+  toastUndo.textContent = tr('undo');
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  const duration = undoCallback ? 5000 : (options.durationMs || 2000);
+  toastTimer = setTimeout(() => hideToast(), duration);
+}
+
+function hideToast() {
+  clearTimeout(toastTimer);
+  undoCallback = null;
+  toast.classList.remove('show');
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+}
+
+toastUndo.onclick = () => {
+  const fn = undoCallback;
+  hideToast();
+  if (fn) fn();
+};
+
+function persist() {
+  const ok = ttSaveState(state);
+  if (!ok && storageOk) {
+    storageOk = false;
+    showToast(tr('toastStorageFallback'), { durationMs: 3200 });
+  }
+}
+
+function snapshotAndMutate(fn, message, undoLabel) {
+  const prev = ttCloneState(state);
+  fn();
+  persist();
+  renderAll();
+  showToast(message, undoLabel !== false ? {
+    onUndo: () => {
+      state = prev;
+      persist();
+      renderAll();
+      showToast(tr('toastUndone'));
+    }
+  } : undefined);
+}
+
+function getProject(id) {
+  return state.projects.find(p => p.id === id) || null;
+}
+
+function getEntryMetrics(entry) {
+  const rawSec = Math.max(0, Math.round((entry.endMs - entry.startMs) / 1000));
+  const roundedSec = entry.billable
+    ? ttRoundSeconds(rawSec, state.settings.roundingSec)
+    : rawSec;
+  const project = getProject(entry.projectId);
+  const rate = project ? Number(project.hourlyRate) || 0 : 0;
+  const amount = entry.billable ? (roundedSec / 3600) * rate : 0;
+  return { rawSec, roundedSec, project, rate, amount };
+}
+
+function updateDocumentTitle() {
+  const base = tr('appName');
+  if (isTimerRunning()) {
+    const elapsedSec = Math.max(0, Math.floor((Date.now() - state.activeTimer.startMs) / 1000));
+    document.title = ttFormatDuration(elapsedSec) + ' · ' + base;
+  } else {
+    document.title = base;
+  }
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code] || messages.en;
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+
+  el('version').textContent = RELEASE + ' · Beta';
+  el('help').setAttribute('aria-label', t.help);
+  el('close').setAttribute('aria-label', t.close);
+  el('entryClose').setAttribute('aria-label', t.close);
+  el('projectClose').setAttribute('aria-label', t.close);
+  el('discardTimer').setAttribute('aria-label', t.discardTimer);
+  el('taskInput').placeholder = t.taskPlaceholder;
+  el('entryTask').placeholder = t.taskPlaceholder;
+  el('searchInput').placeholder = t.searchPlaceholder;
+  el('printTitle').textContent = t.timesheetTitle;
+
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (key === 'tipTimer' || key === 'tipCsv') {
+      renderRichText(node, t[key]);
+    } else if (t[key] !== undefined) {
+      node.textContent = t[key];
+    }
+  }
+
+  const fb = el('feedback');
+  if (fb) {
+    const params = new URLSearchParams({ app: 'time-tracker', v: RELEASE, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+
+  el('currencySelect').value = state.settings.currency;
+  el('roundingSelect').value = String(state.settings.roundingSec);
+  updateDocumentTitle();
+  renderAll();
+}
+
+function syncProjectSelects() {
+  const activeProjects = state.projects.filter(p => !p.archived);
+  const allProjects = state.projects;
+
+  const populate = (selectEl, list, opts = {}) => {
+    const prevVal = opts.value !== undefined
+      ? opts.value
+      : (selectEl.options.length ? selectEl.value : (opts.includeAll ? '__all__' : ''));
+    selectEl.replaceChildren();
+    if (opts.includeAll) selectEl.add(new Option(tr('allProjects'), '__all__'));
+    if (opts.includeNone) selectEl.add(new Option(tr('noProject'), opts.noneValue ?? ''));
+    for (const p of list) {
+      const label = p.archived ? p.name + ' (' + tr('archivedBadge') + ')' : p.name;
+      selectEl.add(new Option(label, p.id));
+    }
+    if ([...selectEl.options].some(o => o.value === prevVal)) {
+      selectEl.value = prevVal;
+    } else if (selectEl.options.length > 0) {
+      selectEl.selectedIndex = 0;
+    }
+  };
+
+  populate(el('projectSelect'), activeProjects, {
+    includeNone: true,
+    value: isTimerRunning() ? (state.activeTimer.projectId || '') : (el('projectSelect').options.length ? el('projectSelect').value : (activeProjects[0]?.id || ''))
+  });
+  populate(el('filterProject'), allProjects, { includeAll: true, includeNone: true, noneValue: '__none__' });
+  populate(el('reportProject'), allProjects, { includeAll: true, includeNone: true, noneValue: '__none__' });
+  populate(el('entryProject'), allProjects, { includeNone: true });
+}
+
+function renderTimerBar() {
+  const running = isTimerRunning();
+  el('runningDot').classList.toggle('active', running);
+  el('discardTimer').hidden = !running;
+  const toggleBtn = el('timerToggle');
+  toggleBtn.classList.toggle('running', running);
+  toggleBtn.querySelector('svg')?.remove();
+  toggleBtn.insertAdjacentHTML('afterbegin', running ? SVG_STOP : SVG_PLAY);
+  el('timerToggleLabel').textContent = running ? tr('stop') : tr('start');
+
+  if (running) {
+    if (document.activeElement !== el('taskInput')) {
+      el('taskInput').value = state.activeTimer.task || '';
+    }
+    el('projectSelect').value = state.activeTimer.projectId || '';
+    el('billableToggle').setAttribute('aria-pressed', String(Boolean(state.activeTimer.billable)));
+  }
+  updateElapsedDisplay();
+}
+
+function updateElapsedDisplay() {
+  let elapsedSec = 0;
+  if (isTimerRunning()) {
+    elapsedSec = Math.max(0, Math.floor((Date.now() - state.activeTimer.startMs) / 1000));
+  }
+  el('timerDisplay').textContent = ttFormatDuration(elapsedSec);
+  updateDocumentTitle();
+}
+
+function syncTimerLoop() {
+  if (timerIntervalId) {
+    clearInterval(timerIntervalId);
+    timerIntervalId = 0;
+  }
+  if (isTimerRunning()) {
+    timerIntervalId = setInterval(() => {
+      updateElapsedDisplay();
+      renderKpis();
+    }, 1000);
+  }
+}
+
+function renderKpis() {
+  const now = Date.now();
+  const todayStart = ttStartOfDay(now);
+  const weekStart = ttStartOfWeek(now);
+  let todaySec = 0;
+  let weekSec = 0;
+  let weekBillableAmt = 0;
+
+  for (const e of state.entries) {
+    const m = getEntryMetrics(e);
+    if (e.startMs >= todayStart) todaySec += m.rawSec;
+    if (e.startMs >= weekStart) {
+      weekSec += m.rawSec;
+      weekBillableAmt += m.amount;
+    }
+  }
+
+  if (isTimerRunning()) {
+    const liveSec = Math.max(0, Math.floor((now - state.activeTimer.startMs) / 1000));
+    if (state.activeTimer.startMs >= todayStart) todaySec += liveSec;
+    if (state.activeTimer.startMs >= weekStart) {
+      weekSec += liveSec;
+      if (state.activeTimer.billable) {
+        const proj = getProject(state.activeTimer.projectId);
+        const rate = proj ? Number(proj.hourlyRate) || 0 : 0;
+        weekBillableAmt += (liveSec / 3600) * rate;
+      }
+    }
+  }
+
+  el('kpiToday').textContent = ttFormatDuration(todaySec);
+  el('kpiWeek').textContent = ttFormatDuration(weekSec);
+  el('kpiBillable').textContent = ttFormatMoney(weekBillableAmt, state.settings.currency);
+}
+
+function renderSampleBanner() {
+  el('sampleBanner').hidden = !state.isSample;
+}
+
+function formatDayLabel(dateKey) {
+  const today = ttDateKey(new Date());
+  const yestDate = new Date();
+  yestDate.setDate(yestDate.getDate() - 1);
+  const yesterday = ttDateKey(yestDate);
+  if (dateKey === today) return tr('todayLabel') + ' · ' + dateKey;
+  if (dateKey === yesterday) return tr('yesterdayLabel') + ' · ' + dateKey;
+  return dateKey;
+}
+
+function renderLog() {
+  const list = el('logList');
+  list.replaceChildren();
+  const query = el('searchInput').value.trim().toLowerCase();
+  const projFilter = el('filterProject').value;
+
+  const filtered = state.entries
+    .filter(e => {
+      if (projFilter === '__none__' && e.projectId !== '') return false;
+      if (projFilter && projFilter !== '__all__' && projFilter !== '__none__' && e.projectId !== projFilter) return false;
+      if (query) {
+        const proj = getProject(e.projectId);
+        const hay = [e.task, e.notes, proj?.name, proj?.client].join(' ').toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => b.startMs - a.startMs);
+
+  el('logEmpty').hidden = filtered.length > 0;
+  if (!filtered.length) return;
+
+  const groups = new Map();
+  for (const e of filtered) {
+    const dk = ttDateKey(new Date(e.startMs));
+    if (!groups.has(dk)) groups.set(dk, []);
+    groups.get(dk).push(e);
+  }
+
+  for (const [dateKey, items] of groups.entries()) {
+    const groupEl = makeEl('div', 'day-group');
+    let daySec = 0;
+    let dayAmt = 0;
+    for (const item of items) {
+      const m = getEntryMetrics(item);
+      daySec += m.rawSec;
+      dayAmt += m.amount;
+    }
+
+    const head = makeEl('div', 'day-header');
+    head.append(makeEl('span', '', formatDayLabel(dateKey)));
+    const sub = makeEl('div', 'day-subtotal');
+    sub.dir = 'ltr';
+    if (dayAmt > 0) sub.append(makeEl('span', '', ttFormatMoney(dayAmt, state.settings.currency)));
+    sub.append(makeEl('strong', '', ttFormatDuration(daySec)));
+    head.append(sub);
+    groupEl.append(head);
+
+    for (const entry of items) {
+      const { rawSec, project, amount } = getEntryMetrics(entry);
+      const row = makeEl('div', 'entry-row');
+
+      const main = makeEl('div', 'entry-main');
+      const titleLine = makeEl('div', 'entry-title-line');
+      titleLine.append(makeEl('span', 'entry-title', entry.task || tr('untitledTask')));
+      if (entry.billable) {
+        titleLine.append(makeEl('span', 'bill-pill', amount > 0 ? ttFormatMoney(amount, state.settings.currency) : tr('billable')));
+      }
+      main.append(titleLine);
+
+      const meta = makeEl('div', 'entry-meta');
+      const badge = makeEl('span', 'project-badge');
+      const dot = makeEl('span', 'color-dot');
+      dot.style.background = project ? project.color : '#8b8e88';
+      badge.append(dot, document.createTextNode(project ? project.name : tr('noProject')));
+      meta.append(badge);
+      if (project?.client) meta.append(makeEl('span', '', project.client));
+      if (entry.notes) meta.append(makeEl('span', '', entry.notes));
+      main.append(meta);
+
+      const timeCol = makeEl('div', 'entry-time-col');
+      timeCol.dir = 'ltr';
+      timeCol.append(
+        makeEl('span', 'entry-dur', ttFormatDuration(rawSec)),
+        makeEl('span', 'entry-range', ttTimeHM(new Date(entry.startMs)) + '–' + ttTimeHM(new Date(entry.endMs)))
+      );
+
+      const actions = makeEl('div', 'entry-actions');
+      const resumeBtn = makeEl('button', 'icon-btn small subtle');
+      resumeBtn.type = 'button';
+      resumeBtn.setAttribute('aria-label', tr('resume'));
+      resumeBtn.title = tr('resume');
+      resumeBtn.innerHTML = SVG_RESUME;
+      resumeBtn.onclick = () => resumeFromEntry(entry);
+
+      const editBtn = makeEl('button', 'icon-btn small subtle');
+      editBtn.type = 'button';
+      editBtn.setAttribute('aria-label', tr('edit'));
+      editBtn.title = tr('edit');
+      editBtn.innerHTML = SVG_EDIT;
+      editBtn.onclick = () => openEntryDialog(entry);
+
+      const delBtn = makeEl('button', 'icon-btn small subtle danger');
+      delBtn.type = 'button';
+      delBtn.setAttribute('aria-label', tr('delete'));
+      delBtn.title = tr('delete');
+      delBtn.innerHTML = SVG_TRASH;
+      delBtn.onclick = () => {
+        snapshotAndMutate(() => {
+          state.entries = state.entries.filter(x => x.id !== entry.id);
+        }, tr('toastDeleted'));
+      };
+
+      actions.append(resumeBtn, editBtn, delBtn);
+      row.append(main, timeCol, actions);
+      groupEl.append(row);
+    }
+    list.append(groupEl);
+  }
+}
+
+function renderProjects() {
+  const grid = el('projectsList');
+  grid.replaceChildren();
+  const showArchived = el('showArchivedToggle').checked;
+  const visible = state.projects.filter(p => showArchived || !p.archived);
+  el('projectsEmpty').hidden = visible.length > 0;
+
+  for (const p of visible) {
+    const entries = state.entries.filter(e => e.projectId === p.id);
+    let totalSec = 0;
+    let totalAmt = 0;
+    for (const e of entries) {
+      const m = getEntryMetrics(e);
+      totalSec += m.rawSec;
+      totalAmt += m.amount;
+    }
+
+    const card = makeEl('div', p.archived ? 'project-card archived' : 'project-card');
+    const head = makeEl('div', 'project-card-head');
+    const nameWrap = makeEl('div', 'project-name-wrap');
+    const dot = makeEl('span', 'color-dot');
+    dot.style.background = p.color;
+    nameWrap.append(dot, makeEl('strong', '', p.name));
+    head.append(nameWrap);
+    if (p.archived) head.append(makeEl('span', 'bill-pill', tr('archivedBadge')));
+    card.append(head);
+
+    const clientText = [
+      p.client || tr('noProject'),
+      p.hourlyRate > 0 ? ttFormatMoney(p.hourlyRate, state.settings.currency) + tr('perHour') : tr('nonBillable')
+    ].join(' · ');
+    card.append(makeEl('div', 'project-client', clientText));
+
+    const stats = makeEl('div', 'project-stats');
+    stats.append(
+      makeEl('span', '', entries.length + ' ' + tr('entriesUnit') + ' · ' + ttFormatDuration(totalSec)),
+      makeEl('strong', '', totalAmt > 0 ? ttFormatMoney(totalAmt, state.settings.currency) : '—')
+    );
+    card.append(stats);
+
+    const actions = makeEl('div', 'project-card-actions');
+    const editBtn = makeEl('button', 'secondary-btn', tr('edit'));
+    editBtn.type = 'button';
+    editBtn.onclick = () => openProjectDialog(p);
+
+    const archBtn = makeEl('button', 'secondary-btn', p.archived ? tr('restore') : tr('archive'));
+    archBtn.type = 'button';
+    archBtn.onclick = () => {
+      snapshotAndMutate(() => {
+        p.archived = !p.archived;
+      }, p.archived ? tr('toastProjectRestored') : tr('toastArchived'));
+    };
+
+    actions.append(editBtn, archBtn);
+    card.append(actions);
+    grid.append(card);
+  }
+}
+
+function getReportDateBounds() {
+  const range = el('reportRange').value;
+  const now = Date.now();
+  if (range === 'today') return { from: ttStartOfDay(now), to: Infinity, label: tr('rangeToday') };
+  if (range === 'week') return { from: ttStartOfWeek(now), to: Infinity, label: tr('rangeWeek') };
+  if (range === 'month') return { from: ttStartOfMonth(now), to: Infinity, label: tr('rangeMonth') };
+  if (range === 'custom') {
+    const f = el('reportFrom').value ? ttParseLocalDateTime(el('reportFrom').value, '00:00') : -Infinity;
+    const t = el('reportTo').value ? ttParseLocalDateTime(el('reportTo').value, '23:59') + 59999 : Infinity;
+    return {
+      from: f ?? -Infinity,
+      to: t ?? Infinity,
+      label: (el('reportFrom').value || '…') + ' – ' + (el('reportTo').value || '…')
+    };
+  }
+  return { from: -Infinity, to: Infinity, label: tr('rangeAll') };
+}
+
+function renderReport() {
+  const range = el('reportRange').value;
+  el('reportCustomDates').hidden = range !== 'custom';
+  const bounds = getReportDateBounds();
+  const projFilter = el('reportProject').value;
+  const billableOnly = el('reportBillableOnly').checked;
+
+  const matched = state.entries
+    .filter(e => {
+      if (e.startMs < bounds.from || e.startMs > bounds.to) return false;
+      if (billableOnly && !e.billable) return false;
+      if (projFilter === '__none__' && e.projectId !== '') return false;
+      if (projFilter && projFilter !== '__all__' && projFilter !== '__none__' && e.projectId !== projFilter) return false;
+      return true;
+    })
+    .sort((a, b) => a.startMs - b.startMs);
+
+  let totalSec = 0;
+  let billableSec = 0;
+  let billableAmt = 0;
+  const byProject = new Map();
+  lastReportRows = [];
+
+  for (const e of matched) {
+    const m = getEntryMetrics(e);
+    totalSec += m.rawSec;
+    if (e.billable) {
+      billableSec += m.roundedSec;
+      billableAmt += m.amount;
+    }
+    const key = e.projectId || '__none__';
+    if (!byProject.has(key)) {
+      byProject.set(key, {
+        name: m.project ? m.project.name : tr('noProject'),
+        color: m.project ? m.project.color : '#8b8e88',
+        sec: 0,
+        amt: 0
+      });
+    }
+    const agg = byProject.get(key);
+    agg.sec += m.rawSec;
+    agg.amt += m.amount;
+
+    lastReportRows.push({
+      date: ttDateKey(new Date(e.startMs)),
+      start: ttTimeHM(new Date(e.startMs)),
+      end: ttTimeHM(new Date(e.endMs)),
+      roundedSec: m.roundedSec,
+      hours: ttFormatHoursShort(m.roundedSec),
+      projectName: m.project ? m.project.name : tr('noProject'),
+      client: m.project?.client || '',
+      task: e.task || tr('untitledTask'),
+      billable: e.billable,
+      rate: m.rate,
+      amount: m.amount,
+      currency: state.settings.currency,
+      notes: e.notes || ''
+    });
+  }
+
+  el('reportTotalTime').textContent = ttFormatDuration(totalSec);
+  el('reportBillableTime').textContent = ttFormatDuration(billableSec);
+  el('reportBillableAmt').textContent = ttFormatMoney(billableAmt, state.settings.currency);
+  el('reportEntryCount').textContent = String(matched.length);
+  el('printMeta').textContent = bounds.label + ' · ' + tr('totalTime') + ': ' + ttFormatDuration(totalSec) +
+    ' · ' + tr('billableAmount') + ': ' + ttFormatMoney(billableAmt, state.settings.currency);
+
+  const barsEl = el('reportBars');
+  barsEl.replaceChildren();
+  const sortedGroups = [...byProject.values()].sort((a, b) => b.sec - a.sec);
+  if (!sortedGroups.length) {
+    barsEl.append(makeEl('p', 'muted-note', tr('emptyLog')));
+  } else {
+    for (const g of sortedGroups) {
+      const pct = totalSec > 0 ? Math.round((g.sec / totalSec) * 100) : 0;
+      const row = makeEl('div', 'bar-row');
+      const meta = makeEl('div', 'bar-meta');
+      const left = makeEl('span', 'project-badge');
+      const dot = makeEl('span', 'color-dot');
+      dot.style.background = g.color;
+      left.append(dot, document.createTextNode(g.name));
+      const right = makeEl('span', '', ttFormatDuration(g.sec) + ' (' + pct + '%)' +
+        (g.amt > 0 ? ' · ' + ttFormatMoney(g.amt, state.settings.currency) : ''));
+      right.dir = 'ltr';
+      meta.append(left, right);
+      const track = makeEl('div', 'bar-track');
+      const fill = makeEl('div', 'bar-fill');
+      fill.style.width = Math.max(pct, 1) + '%';
+      fill.style.background = g.color;
+      track.append(fill);
+      row.append(meta, track);
+      barsEl.append(row);
+    }
+  }
+
+  const tbody = el('reportTableBody');
+  tbody.replaceChildren();
+  for (const r of lastReportRows) {
+    const trEl = document.createElement('tr');
+    trEl.append(
+      makeEl('td', '', r.date + ' ' + r.start + '–' + r.end),
+      makeEl('td', '', r.projectName),
+      makeEl('td', '', r.task),
+      makeEl('td', 'num', r.hours),
+      makeEl('td', 'num', r.billable ? ttFormatMoney(r.amount, r.currency) : '—')
+    );
+    tbody.append(trEl);
+  }
+}
+
+function renderAll() {
+  syncProjectSelects();
+  renderSampleBanner();
+  renderTimerBar();
+  syncTimerLoop();
+  renderKpis();
+  renderLog();
+  renderProjects();
+  renderReport();
+}
+
+function setTab(tabName) {
+  activeTab = tabName;
+  const mapping = [
+    ['log', 'tabLog', 'panelLog'],
+    ['projects', 'tabProjects', 'panelProjects'],
+    ['report', 'tabReport', 'panelReport']
+  ];
+  for (const [name, tabId, panelId] of mapping) {
+    const active = name === tabName;
+    el(tabId).classList.toggle('active', active);
+    el(tabId).setAttribute('aria-selected', String(active));
+    el(panelId).hidden = !active;
+  }
+  if (tabName === 'report') renderReport();
+}
+
+function startTimer(seed = {}) {
+  const projectId = seed.projectId !== undefined ? seed.projectId : el('projectSelect').value;
+  const project = getProject(projectId);
+  const billable = seed.billable !== undefined
+    ? Boolean(seed.billable)
+    : (el('billableToggle').getAttribute('aria-pressed') === 'true' || Boolean(project?.billableDefault));
+  state.activeTimer = {
+    startMs: Date.now(),
+    projectId: project ? project.id : '',
+    task: seed.task !== undefined ? String(seed.task).trim() : el('taskInput').value.trim(),
+    billable
+  };
+  el('taskInput').value = state.activeTimer.task;
+  persist();
+  renderAll();
+}
+
+function stopTimer() {
+  if (!isTimerRunning()) return;
+  const t = state.activeTimer;
+  const endMs = Math.max(t.startMs + 1000, Date.now());
+  const newEntry = {
+    id: ttUid('ent'),
+    projectId: t.projectId || '',
+    task: (el('taskInput').value.trim() || t.task || ''),
+    startMs: t.startMs,
+    endMs,
+    billable: Boolean(t.billable),
+    notes: ''
+  };
+  state.activeTimer = null;
+  state.entries.unshift(newEntry);
+  el('taskInput').value = '';
+  persist();
+  renderAll();
+  showToast(tr('toastSaved'), {
+    onUndo: () => {
+      state.entries = state.entries.filter(x => x.id !== newEntry.id);
+      persist();
+      renderAll();
+      showToast(tr('toastUndone'));
+    }
+  });
+}
+
+function resumeFromEntry(entry) {
+  if (isTimerRunning()) stopTimer();
+  startTimer({
+    task: entry.task,
+    projectId: entry.projectId,
+    billable: entry.billable
+  });
+}
+
+// Entry editor modal
+function updateEntryDurationPreview() {
+  const s = ttParseLocalDateTime(el('entryDate').value, el('entryStart').value);
+  const e = ttParseLocalDateTime(el('entryDate').value, el('entryEnd').value);
+  if (s === null || e === null || e <= s) {
+    el('entryDurationPreview').textContent = '—';
+    return;
+  }
+  el('entryDurationPreview').textContent = ttFormatDuration((e - s) / 1000);
+}
+
+function openEntryDialog(entry = null) {
+  syncProjectSelects();
+  const isEdit = Boolean(entry);
+  el('entryDialogTitle').textContent = isEdit ? tr('editEntry') : tr('manualEntry');
+  el('entryId').value = isEdit ? entry.id : '';
+  el('entryDeleteBtn').hidden = !isEdit;
+
+  if (isEdit) {
+    const startDate = new Date(entry.startMs);
+    const endDate = new Date(entry.endMs);
+    el('entryTask').value = entry.task || '';
+    el('entryProject').value = entry.projectId || '';
+    el('entryDate').value = ttDateKey(startDate);
+    el('entryStart').value = ttTimeHM(startDate);
+    el('entryEnd').value = ttTimeHM(endDate);
+    el('entryBillable').checked = Boolean(entry.billable);
+    el('entryNotes').value = entry.notes || '';
+  } else {
+    const now = new Date();
+    const start = new Date(now.getTime() - 60 * 60 * 1000);
+    const selPid = el('projectSelect').value;
+    const proj = getProject(selPid);
+    el('entryTask').value = el('taskInput').value.trim();
+    el('entryProject').value = selPid || '';
+    el('entryDate').value = ttDateKey(now);
+    el('entryStart').value = ttTimeHM(start);
+    el('entryEnd').value = ttTimeHM(now);
+    el('entryBillable').checked = proj ? proj.billableDefault : true;
+    el('entryNotes').value = '';
+  }
+  updateEntryDurationPreview();
+  entryDialog.showModal();
+}
+
+// Project editor modal
+function renderColorSwatches(selectedColor) {
+  const wrap = el('projectColorSwatches');
+  wrap.replaceChildren();
+  for (const hex of TT_COLORS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'swatch';
+    btn.style.background = hex;
+    btn.setAttribute('aria-label', hex);
+    btn.setAttribute('aria-pressed', String(hex.toLowerCase() === selectedColor.toLowerCase()));
+    btn.onclick = () => {
+      el('projectColor').value = hex;
+      for (const s of wrap.querySelectorAll('.swatch')) {
+        s.setAttribute('aria-pressed', String(s === btn));
+      }
+    };
+    wrap.append(btn);
+  }
+}
+
+function openProjectDialog(project = null) {
+  const isEdit = Boolean(project);
+  el('projectDialogTitle').textContent = isEdit ? tr('editProject') : tr('newProject');
+  el('projectId').value = isEdit ? project.id : '';
+  el('projectName').value = isEdit ? project.name : '';
+  el('projectClient').value = isEdit ? (project.client || '') : '';
+  el('projectRate').value = isEdit ? String(project.hourlyRate || 0) : '0';
+  el('projectBillable').checked = isEdit ? Boolean(project.billableDefault) : true;
+  const color = isEdit ? project.color : TT_COLORS[state.projects.length % TT_COLORS.length];
+  el('projectColor').value = color;
+  renderColorSwatches(color);
+  el('projectDeleteBtn').hidden = !isEdit;
+  projectDialog.showModal();
+}
+
+function triggerDownload(filename, content, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function copyTextSafe(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      showToast(tr('toastCopied'));
+      return;
+    }
+  } catch {}
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    showToast(ok ? tr('toastCopied') : tr('toastCopyFailed'));
+  } catch {
+    showToast(tr('toastCopyFailed'));
+  }
+}
+
+// Event wiring
+el('help').onclick = () => helpDialog.showModal();
+el('dismissSample').onclick = () => {
+  state.isSample = false;
+  persist();
+  renderSampleBanner();
+};
+el('clearSample').onclick = () => {
+  snapshotAndMutate(() => {
+    state = ttEmptyState(currentLang());
+  }, tr('toastSampleCleared'));
+};
+
+el('timerToggle').onclick = () => {
+  if (isTimerRunning()) stopTimer();
+  else startTimer({ billable: el('billableToggle').getAttribute('aria-pressed') === 'true' });
+};
+
+el('discardTimer').onclick = () => {
+  if (!isTimerRunning()) return;
+  snapshotAndMutate(() => {
+    state.activeTimer = null;
+    el('taskInput').value = '';
+  }, tr('toastDiscarded'));
+};
+
+el('taskInput').oninput = () => {
+  if (isTimerRunning()) {
+    state.activeTimer.task = el('taskInput').value;
+    persist();
+  }
+};
+el('taskInput').onkeydown = event => {
+  if (event.key === 'Enter' && !isTimerRunning()) {
+    event.preventDefault();
+    startTimer({ billable: el('billableToggle').getAttribute('aria-pressed') === 'true' });
+  }
+};
+
+el('projectSelect').onchange = () => {
+  const proj = getProject(el('projectSelect').value);
+  if (isTimerRunning()) {
+    state.activeTimer.projectId = el('projectSelect').value;
+    if (proj) {
+      state.activeTimer.billable = proj.billableDefault;
+      el('billableToggle').setAttribute('aria-pressed', String(proj.billableDefault));
+    }
+    persist();
+    renderKpis();
+  } else if (proj) {
+    el('billableToggle').setAttribute('aria-pressed', String(proj.billableDefault));
+  }
+};
+
+el('billableToggle').onclick = () => {
+  const next = el('billableToggle').getAttribute('aria-pressed') !== 'true';
+  el('billableToggle').setAttribute('aria-pressed', String(next));
+  if (isTimerRunning()) {
+    state.activeTimer.billable = next;
+    persist();
+    renderKpis();
+  }
+};
+
+el('tabLog').onclick = () => setTab('log');
+el('tabProjects').onclick = () => setTab('projects');
+el('tabReport').onclick = () => setTab('report');
+
+el('searchInput').oninput = () => renderLog();
+el('filterProject').onchange = () => renderLog();
+el('addEntryBtn').onclick = () => openEntryDialog(null);
+
+el('showArchivedToggle').onchange = () => renderProjects();
+el('addProjectBtn').onclick = () => openProjectDialog(null);
+
+el('reportRange').onchange = () => renderReport();
+el('reportProject').onchange = () => renderReport();
+el('reportBillableOnly').onchange = () => renderReport();
+el('reportFrom').onchange = () => renderReport();
+el('reportTo').onchange = () => renderReport();
+
+el('exportCsvBtn').onclick = () => {
+  renderReport();
+  const csv = ttBuildCsv(lastReportRows);
+  triggerDownload('time-tracker-' + ttDateKey(new Date()) + '.csv', csv, 'text/csv;charset=utf-8');
+  showToast(tr('toastCsvExported'));
+};
+
+el('printReportBtn').onclick = () => {
+  renderReport();
+  window.print();
+};
+
+el('copySummaryBtn').onclick = () => {
+  renderReport();
+  const total = el('reportTotalTime').textContent;
+  const bill = el('reportBillableAmt').textContent;
+  const lines = [
+    tr('appName') + ' · ' + el('printMeta').textContent,
+    '---',
+    ...lastReportRows.map(r => `${r.date} ${r.start}-${r.end} | ${r.projectName} | ${r.task} (${r.hours}h)`)
+  ];
+  if (!lastReportRows.length) lines.push(total + ' / ' + bill);
+  copyTextSafe(lines.join('\n'));
+};
+
+// Entry dialog events
+el('entryClose').onclick = () => entryDialog.close();
+el('entryCancelBtn').onclick = () => entryDialog.close();
+el('entryDate').onchange = updateEntryDurationPreview;
+el('entryStart').onchange = updateEntryDurationPreview;
+el('entryEnd').onchange = updateEntryDurationPreview;
+el('entryProject').onchange = () => {
+  if (!el('entryId').value) {
+    const p = getProject(el('entryProject').value);
+    if (p) el('entryBillable').checked = p.billableDefault;
+  }
+};
+el('entryForm').onsubmit = event => {
+  event.preventDefault();
+  const startMs = ttParseLocalDateTime(el('entryDate').value, el('entryStart').value);
+  const endMs = ttParseLocalDateTime(el('entryDate').value, el('entryEnd').value);
+  if (startMs === null || endMs === null || endMs <= startMs) {
+    showToast(tr('toastInvalidRange'));
+    return;
+  }
+  const id = el('entryId').value;
+  const payload = {
+    projectId: el('entryProject').value || '',
+    task: el('entryTask').value.trim().slice(0, 160),
+    startMs,
+    endMs,
+    billable: el('entryBillable').checked,
+    notes: el('entryNotes').value.trim().slice(0, 500)
+  };
+  if (id) {
+    const target = state.entries.find(e => e.id === id);
+    if (target) Object.assign(target, payload);
+  } else {
+    state.entries.unshift({ id: ttUid('ent'), ...payload });
+  }
+  persist();
+  entryDialog.close();
+  renderAll();
+  showToast(tr('toastSaved'));
+};
+el('entryDeleteBtn').onclick = () => {
+  const id = el('entryId').value;
+  if (!id) return;
+  entryDialog.close();
+  snapshotAndMutate(() => {
+    state.entries = state.entries.filter(x => x.id !== id);
+  }, tr('toastDeleted'));
+};
+
+// Project dialog events
+el('projectClose').onclick = () => projectDialog.close();
+el('projectCancelBtn').onclick = () => projectDialog.close();
+el('projectForm').onsubmit = event => {
+  event.preventDefault();
+  const name = el('projectName').value.trim().slice(0, 60);
+  if (!name) {
+    showToast(tr('toastNeedProjectName'));
+    return;
+  }
+  const rateNum = Number(el('projectRate').value);
+  const hourlyRate = Number.isFinite(rateNum) && rateNum >= 0 ? Math.min(rateNum, 1000000) : 0;
+  const id = el('projectId').value;
+  const payload = {
+    name,
+    client: el('projectClient').value.trim().slice(0, 60),
+    hourlyRate,
+    color: ttSanitizeColor(el('projectColor').value),
+    billableDefault: el('projectBillable').checked
+  };
+  if (id) {
+    const target = getProject(id);
+    if (target) Object.assign(target, payload);
+  } else {
+    state.projects.push({ id: ttUid('prj'), archived: false, ...payload });
+  }
+  persist();
+  projectDialog.close();
+  renderAll();
+  showToast(tr('toastSaved'));
+};
+el('projectDeleteBtn').onclick = () => {
+  const id = el('projectId').value;
+  if (!id) return;
+  projectDialog.close();
+  snapshotAndMutate(() => {
+    state.projects = state.projects.filter(p => p.id !== id);
+    for (const e of state.entries) {
+      if (e.projectId === id) e.projectId = '';
+    }
+    if (state.activeTimer?.projectId === id) state.activeTimer.projectId = '';
+  }, tr('toastDeleted'));
+};
+
+// Help & Settings events
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(TT_LANG_KEY, choice);
+    else localStorage.removeItem(TT_LANG_KEY);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+el('currencySelect').onchange = () => {
+  const val = el('currencySelect').value;
+  if (Object.hasOwn(TT_CURRENCIES, val)) {
+    state.settings.currency = val;
+    persist();
+    renderAll();
+  }
+};
+
+el('roundingSelect').onchange = () => {
+  const val = Number(el('roundingSelect').value);
+  if ([1, 300, 900].includes(val)) {
+    state.settings.roundingSec = val;
+    persist();
+    renderAll();
+  }
+};
+
+el('shareAppBtn').onclick = async () => {
+  const shareUrl = location.protocol === 'file:' ? 'https://peterkuo.github.io/time-tracker/' : location.origin + location.pathname;
+  const text = tr('shareText');
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: tr('appName'), text, url: shareUrl });
+      showToast(tr('toastShared'));
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  await copyTextSafe(text + '\n' + shareUrl);
+};
+
+el('exportJsonBtn').onclick = () => {
+  triggerDownload('time-tracker-backup-' + ttDateKey(new Date()) + '.json', ttBuildBackupJson(state), 'application/json');
+  showToast(tr('toastJsonExported'));
+};
+
+el('importJsonBtn').onclick = () => {
+  el('importJsonInput').value = '';
+  el('importJsonInput').click();
+};
+
+el('importJsonInput').onchange = async event => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    const clean = ttSanitizeState(parsed, currentLang());
+    if (!clean) throw Error('Invalid schema');
+    snapshotAndMutate(() => {
+      state = clean;
+      state.isSample = false;
+    }, tr('toastJsonImported'));
+  } catch {
+    showToast(tr('toastImportError'));
+  }
+};
+
+el('loadSampleBtn').onclick = () => {
+  snapshotAndMutate(() => {
+    state = ttCreateSampleState(currentLang());
+  }, tr('toastSampleLoaded'));
+};
+
+el('clearAllBtn').onclick = () => {
+  snapshotAndMutate(() => {
+    state = ttEmptyState(currentLang());
+  }, tr('toastCleared'));
+};
+
+// Keyboard shortcut '?' opens help when not typing in a field
+document.addEventListener('keydown', event => {
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (event.key === '?' && !helpDialog.open && !entryDialog.open && !projectDialog.open) {
+    event.preventDefault();
+    helpDialog.showModal();
+  }
+});
+
+// Clean up live interval on unload
+window.addEventListener('pagehide', () => {
+  if (timerIntervalId) {
+    clearInterval(timerIntervalId);
+    timerIntervalId = 0;
+  }
+});
+
+window.addEventListener('languagechange', () => {
+  if (!choice) translate();
+});
+
+// Global error escape hatch
+window.addEventListener('error', () => {
+  showToast(tr('toastErrorRecovery'), { durationMs: 4000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast(tr('toastErrorRecovery'), { durationMs: 4000 });
+});
+
+// Default custom report dates to current month
+const todayDt = new Date();
+el('reportFrom').value = ttDateKey(new Date(todayDt.getFullYear(), todayDt.getMonth(), 1));
+el('reportTo').value = ttDateKey(todayDt);
+
+translate();
+if (loadResult.recovered) {
+  showToast(tr('toastErrorRecovery'), { durationMs: 4000 });
+} else if (!storageOk) {
+  showToast(tr('toastStorageFallback'), { durationMs: 3200 });
+}
+</script>
+</body>
+</html>
