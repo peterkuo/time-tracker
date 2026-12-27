@@ -76,3 +76,7 @@ node ..\webapp-kit\tools\stability-smoke.mjs time-tracker
 - **正式網址**：https://peterkuo.github.io/time-tracker/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs time-tracker --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+## Wave 2 修繕紀錄（v002，2026-12-27）
+- 補齊全域 `[hidden] { display: none !important; }`，一舉修復全部 6 處 `LIVE_HIDDEN_BUG`（`#discardTimer`、`#panelProjects`、`#panelReport`、`#reportCustomDates`、`#entryDeleteBtn`、`#projectDeleteBtn`）。
+- 驗收：`tools/prepare-preview.mjs`（v002＋`offline.html`）、`tools/verify.mjs`（19/19 PASS）、`stability-lint.mjs time-tracker`（0 error / 0 warn）、`stability-smoke.mjs time-tracker`（8/8 gates PASS）。
