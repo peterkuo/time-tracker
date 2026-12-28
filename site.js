@@ -2,7 +2,10 @@
 
 // Never reload mid-timer in installed mode.
 function canApplyUpdate() {
-  return typeof isTimerRunning === 'function' ? !isTimerRunning() : true;
+  try {
+    return typeof isTimerRunning === 'function' && !isTimerRunning() &&
+      (typeof writing === 'undefined' || !writing);
+  } catch { return false; }
 }
 
 const installedMode = navigator.standalone === true ||

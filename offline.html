@@ -1450,7 +1450,7 @@ SOFTWARE.</pre></details>
     <button id="toastUndo" class="toast-undo" type="button" data-text="undo" hidden>Undo</button>
   </div>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -2155,8 +2155,29 @@ const OVERRIDES = {
   }
 };
 
+const conflictText = {
+  "en": "Not saved. Copy your input, reload and check the latest log.",
+  "zh-TW": "未儲存。請先複製輸入，再重整核對最新工時。",
+  "zh-CN": "未保存。请复制输入后刷新，核对最新工时。",
+  "ja": "未保存です。入力をコピーし、再読み込みして最新の記録を確認してください。",
+  "ko": "저장되지 않았습니다. 입력을 복사하고 새로고침하여 기록을 확인하세요.",
+  "es": "No se guardó. Copia los datos y recarga para revisar el registro.",
+  "pt": "Não foi salvo. Copie os dados e recarregue para conferir o registro.",
+  "fr": "Non enregistré. Copiez la saisie et rechargez pour vérifier le journal.",
+  "de": "Nicht gespeichert. Eingabe kopieren, neu laden und Zeiten prüfen.",
+  "it": "Non salvato. Copia i dati e ricarica per controllare il registro.",
+  "ru": "Не сохранено. Скопируйте данные и обновите страницу для проверки.",
+  "tr": "Kaydedilmedi. Girdiyi kopyalayıp yenileyin ve kaydı denetleyin.",
+  "ar": "لم يتم الحفظ. انسخ المدخلات وأعد التحميل للتحقق من السجل.",
+  "hi": "सहेजा नहीं गया। इनपुट कॉपी करें और रिकॉर्ड जाँचने के लिए पेज फिर लोड करें।",
+  "bn": "সংরক্ষিত হয়নি। লেখা কপি করে পৃষ্ঠা রিলোড করুন ও রেকর্ড দেখুন।",
+  "id": "Tidak tersimpan. Salin masukan dan muat ulang untuk memeriksa catatan.",
+  "vi": "Chưa lưu. Sao chép dữ liệu rồi tải lại để kiểm tra nhật ký.",
+  "th": "ยังไม่ได้บันทึก คัดลอกข้อมูลแล้วโหลดใหม่เพื่อตรวจสอบบันทึก"
+};
+
 const messages = Object.fromEntries(
-  Object.entries(OVERRIDES).map(([code, patch]) => [code, Object.assign({}, BASE_EN, patch)])
+  Object.entries(OVERRIDES).map(([code, patch]) => [code, Object.assign({}, BASE_EN, patch, {writeConflict:conflictText[code]})])
 );
 
 function matchLanguage(tag) {
@@ -2718,28 +2739,128 @@ toastUndo.onclick = () => {
   if (fn) fn();
 };
 
-function persist() {
-  const ok = ttSaveState(state);
-  if (!ok && storageOk) {
-    storageOk = false;
-    showToast(tr('toastStorageFallback'), { durationMs: 3200 });
-  }
+let committed = ttCloneState(state);
+let snapshot = null;
+try { snapshot = localStorage.getItem(TT_STORAGE_KEY); } catch {}
+let writing = 0;
+let tail = Promise.resolve();
+
+// Keep a short-lived revision marker while other tabs receive the storage
+// event. An out-of-date tab must never overwrite a more recent revision.
+function serialized(key, action) {
+  if (!navigator.locks?.request) return Promise.resolve().then(action);
+  const marker = key + ':saved:';
+  const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+  return navigator.locks.request(key, async () => {
+    const { held } = await navigator.locks.query();
+    const latest = Math.max(0, ...held.filter(l => l.name.startsWith(marker))
+      .map(l => Number(l.name.slice(marker.length))));
+    if (latest) {
+      for (let i = 0; i < 10; i++) {
+        let current;
+        try { current = JSON.parse(localStorage.getItem(key)); }
+        catch { return null; }
+        if (current?.revision >= latest) break;
+        if (i === 9) return null;
+        await delay(10);
+      }
+    }
+    const result = action();
+    if (result) {
+      await new Promise(resolve => {
+        navigator.locks.request(marker + result.revision, {mode:'shared'}, () => {
+          resolve();
+          return delay(1000);
+        }).catch(resolve);
+      });
+    }
+    return result;
+  });
 }
 
-function snapshotAndMutate(fn, message, undoLabel) {
+
+// A timer owns only its active interval. An independent addition owns only
+// its new ID. All other operations require the original storage snapshot.
+function persist(mode = 'exact') {
+  const draft = ttCloneState(state);
+  const expected = snapshot;
+  writing++;
+  const task = async () => {
+    try {
+      if (!storageOk) throw Error('Storage unavailable');
+      const saved = await serialized(TT_STORAGE_KEY, () => {
+        const raw = localStorage.getItem(TT_STORAGE_KEY);
+        let parsed;
+        try { parsed = JSON.parse(raw); } catch { return null; }
+        let next = draft;
+        if (raw !== snapshot || raw !== expected) {
+          if (!raw || mode === 'exact') return null;
+          const latest = ttSanitizeState(parsed, currentLang());
+          if (!latest || latest.entries.length !== parsed.entries.length ||
+              latest.projects.length !== parsed.projects.length) return null;
+          if (mode === 'timer' || mode === 'stop') {
+            if (JSON.stringify(latest.activeTimer) !== JSON.stringify(committed.activeTimer)) return null;
+            const projectId = draft.activeTimer?.projectId;
+            if (projectId && !latest.projects.some(p => p.id === projectId)) return null;
+            latest.activeTimer = draft.activeTimer;
+          }
+          if (mode === 'append' || mode === 'stop') {
+            const added = draft.entries[0];
+            if (!added || latest.entries.some(e => e.id === added.id) ||
+                (added.projectId && !latest.projects.some(p => p.id === added.projectId))) return null;
+            latest.entries.unshift(added);
+          }
+          next = latest;
+        }
+        const revision = (Number.isSafeInteger(parsed?.revision) ? parsed.revision : 0) + 1;
+        const data = {...next, revision};
+        if (!ttSaveState(data)) throw Error('Storage unavailable');
+        return {revision, next, text:JSON.stringify(data)};
+      });
+      if (!saved) {
+        showToast(tr('writeConflict'), {durationMs:6000});
+        if (writing === 1) {
+          state = ttCloneState(committed);
+          renderAll();
+        }
+        return false;
+      }
+      snapshot = saved.text;
+      committed = saved.next;
+      if (writing === 1) {
+        state = ttCloneState(committed);
+        if (saved.next !== draft) renderAll();
+      }
+      return true;
+    } catch {
+      // No success acknowledgement. Keep one in-memory copy for backup.
+      committed = draft;
+      showToast(tr('toastStorageFallback'), {durationMs:5000});
+      return false;
+    } finally { writing--; }
+  };
+  tail = tail.then(task, task);
+  return tail;
+}
+
+async function snapshotAndMutate(fn, message, undoLabel) {
   const prev = ttCloneState(state);
   fn();
-  persist();
+  const ok = await persist();
   renderAll();
+  if (!ok) return;
+  const after = snapshot;
   showToast(message, undoLabel !== false ? {
-    onUndo: () => {
+    onUndo: async () => {
+      if (snapshot !== after || writing) return showToast(tr('writeConflict'));
       state = prev;
-      persist();
+      if (!await persist()) return;
       renderAll();
       showToast(tr('toastUndone'));
     }
   } : undefined);
 }
+
 
 function getProject(id) {
   return state.projects.find(p => p.id === id) || null;
@@ -3266,11 +3387,11 @@ function startTimer(seed = {}) {
     billable
   };
   el('taskInput').value = state.activeTimer.task;
-  persist();
+  persist('timer');
   renderAll();
 }
 
-function stopTimer() {
+async function stopTimer() {
   if (!isTimerRunning()) return;
   const t = state.activeTimer;
   const endMs = Math.max(t.startMs + 1000, Date.now());
@@ -3286,20 +3407,22 @@ function stopTimer() {
   state.activeTimer = null;
   state.entries.unshift(newEntry);
   el('taskInput').value = '';
-  persist();
+  const ok = await persist('stop');
   renderAll();
+  if (!ok) return false;
   showToast(tr('toastSaved'), {
-    onUndo: () => {
+    onUndo: async () => {
       state.entries = state.entries.filter(x => x.id !== newEntry.id);
-      persist();
+      if (!await persist()) return;
       renderAll();
       showToast(tr('toastUndone'));
     }
   });
+  return true;
 }
 
-function resumeFromEntry(entry) {
-  if (isTimerRunning()) stopTimer();
+async function resumeFromEntry(entry) {
+  if (isTimerRunning() && !await stopTimer()) return;
   startTimer({
     task: entry.task,
     projectId: entry.projectId,
@@ -3452,7 +3575,7 @@ el('discardTimer').onclick = () => {
 el('taskInput').oninput = () => {
   if (isTimerRunning()) {
     state.activeTimer.task = el('taskInput').value;
-    persist();
+    persist('timer');
   }
 };
 el('taskInput').onkeydown = event => {
@@ -3470,7 +3593,7 @@ el('projectSelect').onchange = () => {
       state.activeTimer.billable = proj.billableDefault;
       el('billableToggle').setAttribute('aria-pressed', String(proj.billableDefault));
     }
-    persist();
+    persist('timer');
     renderKpis();
   } else if (proj) {
     el('billableToggle').setAttribute('aria-pressed', String(proj.billableDefault));
@@ -3482,7 +3605,7 @@ el('billableToggle').onclick = () => {
   el('billableToggle').setAttribute('aria-pressed', String(next));
   if (isTimerRunning()) {
     state.activeTimer.billable = next;
-    persist();
+    persist('timer');
     renderKpis();
   }
 };
@@ -3541,8 +3664,9 @@ el('entryProject').onchange = () => {
     if (p) el('entryBillable').checked = p.billableDefault;
   }
 };
-el('entryForm').onsubmit = event => {
+el('entryForm').onsubmit = async event => {
   event.preventDefault();
+  if (writing) return showToast(tr('writeConflict'));
   const startMs = ttParseLocalDateTime(el('entryDate').value, el('entryStart').value);
   const endMs = ttParseLocalDateTime(el('entryDate').value, el('entryEnd').value);
   if (startMs === null || endMs === null || endMs <= startMs) {
@@ -3550,6 +3674,7 @@ el('entryForm').onsubmit = event => {
     return;
   }
   const id = el('entryId').value;
+  const newId = id || ttUid('ent');
   const payload = {
     projectId: el('entryProject').value || '',
     task: el('entryTask').value.trim().slice(0, 160),
@@ -3562,9 +3687,12 @@ el('entryForm').onsubmit = event => {
     const target = state.entries.find(e => e.id === id);
     if (target) Object.assign(target, payload);
   } else {
-    state.entries.unshift({ id: ttUid('ent'), ...payload });
+    state.entries.unshift({ id: newId, ...payload });
   }
-  persist();
+  if (!await persist(id ? 'exact' : 'append')) {
+    if (!id && state.entries[0]?.id === newId) el('entryId').value = newId;
+    return;
+  }
   entryDialog.close();
   renderAll();
   showToast(tr('toastSaved'));
@@ -3581,8 +3709,9 @@ el('entryDeleteBtn').onclick = () => {
 // Project dialog events
 el('projectClose').onclick = () => projectDialog.close();
 el('projectCancelBtn').onclick = () => projectDialog.close();
-el('projectForm').onsubmit = event => {
+el('projectForm').onsubmit = async event => {
   event.preventDefault();
+  if (writing) return showToast(tr('writeConflict'));
   const name = el('projectName').value.trim().slice(0, 60);
   if (!name) {
     showToast(tr('toastNeedProjectName'));
@@ -3604,7 +3733,7 @@ el('projectForm').onsubmit = event => {
   } else {
     state.projects.push({ id: ttUid('prj'), archived: false, ...payload });
   }
-  persist();
+  if (!await persist()) return;
   projectDialog.close();
   renderAll();
   showToast(tr('toastSaved'));
